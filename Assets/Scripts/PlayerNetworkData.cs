@@ -88,8 +88,8 @@ public class PlayerNetworkData : NetworkBehaviour
         playerInfoText.text =
             $"{PlayerName.Value}\n" +
             $"HP: {Health.Value}\n" +
-            $"Score: {Score.Value}" + 
-        $"Ready?: {isReady.Value}";
+            $"Score: {Score.Value}\n" + 
+        $"Status: {isReady.Value}";
     }
 
     [Rpc(SendTo.Server)]
