@@ -8,18 +8,27 @@ public class PlayerNetworkData : NetworkBehaviour
 {
     [SerializeField] private TMP_Text playerInfoText;
 
-    public NetworkVariable<FixedString64Bytes> PlayerName =
-        new NetworkVariable<FixedString64Bytes>("Player");
+    public NetworkVariable<FixedString64Bytes> PlayerName = new NetworkVariable<FixedString64Bytes>("Player"); // NetworkVariables keep the sync
 
-    public NetworkVariable<int> Health =
-        new NetworkVariable<int>(100);
+    public NetworkVariable<int> Health =  new NetworkVariable<int>(100);
 
-    public NetworkVariable<int> Score =
-        new NetworkVariable<int>(0);
+    public NetworkVariable<int> Score = new NetworkVariable<int>(0);
 
-    public override void OnNetworkSpawn()
+    public NetworkVariable<bool> isReady = new NetworkVariable<bool>(false);
+
+    [SerializeField] private Material playerMaterial;
+
+    private Renderer playerRenderer;
+
+    private void Awake()
     {
+        playerRenderer = GetComponent<Renderer>();
+    }
+    public override void OnNetworkSpawn() //when the connection is made
+    {
+
         PlayerName.OnValueChanged += OnNameChanged;
+        isReady.OnValueChanged += OnBoolValueChanged;
         Health.OnValueChanged += OnIntValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
 
@@ -28,13 +37,21 @@ public class PlayerNetworkData : NetworkBehaviour
         if (!IsOwner)
             return;
 
-        NetworkGameManager gameManager =
-            FindFirstObjectByType<NetworkGameManager>();
+        playerRenderer.material = playerMaterial;
+
+        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+      
+        gameManager.localPlayer = this; // manager knows which player belongs to local client
 
         string requestedName = gameManager.GetPlayerName();
 
         if (string.IsNullOrWhiteSpace(requestedName))
             requestedName = $"Player {OwnerClientId}";
+
+        if (IsServer)
+        {
+            transform.position = new Vector3(OwnerClientId * 3, 0, 0); //0*3 = 0, 1*3 = 3
+        }
 
         SetPlayerNameRpc(new FixedString64Bytes(requestedName));
     }
@@ -42,8 +59,7 @@ public class PlayerNetworkData : NetworkBehaviour
     public override void OnNetworkDespawn()
     {
         PlayerName.OnValueChanged -= OnNameChanged;
-
-
+        isReady.OnValueChanged -= OnBoolValueChanged;
         Health.OnValueChanged -= OnIntValueChanged;
         Score.OnValueChanged -= OnIntValueChanged;
     }
@@ -53,6 +69,11 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         UpdatePlayerDisplay();
     }
+    private void OnBoolValueChanged(bool previousValue, bool newValue)
+    {
+        UpdatePlayerDisplay();
+    }
+
 
     private void OnIntValueChanged(int previousValue, int newValue)
     {
@@ -67,7 +88,8 @@ public class PlayerNetworkData : NetworkBehaviour
         playerInfoText.text =
             $"{PlayerName.Value}\n" +
             $"HP: {Health.Value}\n" +
-            $"Score: {Score.Value}";
+            $"Score: {Score.Value}" + 
+        $"Ready?: {isReady.Value}";
     }
 
     [Rpc(SendTo.Server)]
@@ -82,6 +104,12 @@ public class PlayerNetworkData : NetworkBehaviour
             value = value.Substring(0, 16);
 
         PlayerName.Value = new FixedString64Bytes(value);
+    }
+
+    [Rpc(SendTo.Server)]
+    public void setReadyRpc(bool ready)
+    {
+        isReady.Value = ready;
     }
 
     public void TakeDamage(int damage)
