@@ -6,7 +6,9 @@ public class PlayerController : NetworkBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private Transform bodyTransform; //only rotate the body
 
+    
     private Vector2 moveInput;
     private PlayerControls controls;
     private Rigidbody2D rb;
@@ -41,10 +43,8 @@ public class PlayerController : NetworkBehaviour
 
         if (moveInput.sqrMagnitude > 0.01f)
         {
-
-            float angle = Mathf.Atan2(moveInput.y, moveInput.x) * Mathf.Rad2Deg;
-
-            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            float angle = Mathf.Atan2(-moveInput.x, moveInput.y) * Mathf.Rad2Deg;
+            bodyTransform.rotation = Quaternion.Euler(0f, 0f, angle);
         }
     }
 
@@ -52,7 +52,7 @@ public class PlayerController : NetworkBehaviour
     {
         if (!IsOwner) 
             return;
-
+       
         Vector2 nextPos = rb.position + moveInput * moveSpeed * Time.fixedDeltaTime;
 
         rb.MovePosition(nextPos);

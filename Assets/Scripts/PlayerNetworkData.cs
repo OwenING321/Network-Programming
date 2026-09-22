@@ -44,8 +44,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         UpdatePlayerDisplay();
 
-       
-      
+ 
 
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
       
@@ -94,10 +93,10 @@ public class PlayerNetworkData : NetworkBehaviour
             return;
 
         playerInfoText.text =
-            $"{PlayerName.Value}\n" +
-            $"HP: {Health.Value}\n" +
-            $"Score: {Score.Value}\n" + 
-        $"Status: {isReady.Value}";
+            $"{PlayerName.Value}" +
+            $"|{Health.Value}" +
+            $"|{Score.Value}|\n" + 
+        $"Ready? {isReady.Value}";
     }
 
     [Rpc(SendTo.Server)]
