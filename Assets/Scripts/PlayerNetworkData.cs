@@ -16,28 +16,36 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public NetworkVariable<bool> isReady = new NetworkVariable<bool>(false);
 
-    [SerializeField] private Material playerMaterial;
+    //[SerializeField] private SpriteRenderer ownerPlayer;
 
-    private Renderer playerRenderer;
+    [SerializeField] private GameObject localPlayerMarker;
+ 
 
     private void Awake()
     {
-        playerRenderer = GetComponent<Renderer>();
+       
+        //ownerPlayer = GetComponent<SpriteRenderer>();
     }
     public override void OnNetworkSpawn() //when the connection is made
     {
+        if (localPlayerMarker != null)
+            localPlayerMarker.SetActive(IsOwner); //add colour change aswell
 
-        PlayerName.OnValueChanged += OnNameChanged;
+        if (!IsOwner)
+            return;
+
+        CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
+        cameraFollow.SetTarget(transform);
+        
+                PlayerName.OnValueChanged += OnNameChanged;
         isReady.OnValueChanged += OnBoolValueChanged;
         Health.OnValueChanged += OnIntValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
 
         UpdatePlayerDisplay();
 
-        if (!IsOwner)
-            return;
-
-        playerRenderer.material = playerMaterial;
+       
+      
 
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
       
@@ -50,7 +58,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (IsServer)
         {
-            transform.position = new Vector3(OwnerClientId * 3, 0, 0); //0*3 = 0, 1*3 = 3
+            transform.position = new Vector3(0, 0, 4.22f); //0*3 = 0, 1*3 = 3
         }
 
         SetPlayerNameRpc(new FixedString64Bytes(requestedName));
