@@ -19,7 +19,8 @@ public class PlayerNetworkData : NetworkBehaviour
     //[SerializeField] private SpriteRenderer ownerPlayer;
 
     [SerializeField] private GameObject localPlayerMarker;
- 
+
+   
 
     private void Awake()
     {
