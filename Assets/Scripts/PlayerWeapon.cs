@@ -35,21 +35,19 @@ public class PlayerWeapon : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    private void RequestFireRpc(
-        Vector3 spawnPosition,
-        Quaternion spawnRotation)
+    private void RequestFireRpc(Vector3 spawnPosition, Quaternion spawnRotation)
     {
         if (Time.time < nextFireTime)
             return;
 
         nextFireTime = Time.time + fireInterval;
 
-        NetworkObject projectile = Instantiate(
-            projectilePrefab,
-            spawnPosition,
-            spawnRotation
-        );
+        NetworkObject projectile = Instantiate(projectilePrefab,spawnPosition,spawnRotation);
 
-        projectile.Spawn();
+        projectile.Spawn();// only 1 spawn to prevent 'already spawned' network error
+
+        NetworkProjectile projectileData = projectile.GetComponent<NetworkProjectile>(); //after it spawns cause we want the data of the spawned projectile
+
+        projectileData.Initialise(OwnerClientId);
     }
 }

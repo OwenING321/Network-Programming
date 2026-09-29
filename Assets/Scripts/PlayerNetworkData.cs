@@ -43,22 +43,15 @@ public class PlayerNetworkData : NetworkBehaviour
         Health.OnValueChanged += OnIntValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
 
-
-        if (!IsOwner)
-            return;
-
       
-
-        CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
-        cameraFollow.SetTarget(transform);
-        
-              
-
+    
         UpdatePlayerDisplay();
         ApplyFacingValue(facingAngle.Value);
 
         if (!IsOwner) return;
 
+        CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
+        cameraFollow.SetTarget(transform);
 
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
       
@@ -71,7 +64,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (IsServer)
         {
-            transform.position = new Vector3(0, 0, 4.22f); //0*3 = 0, 1*3 = 3
+            transform.position = new Vector3(5, 0, 0f); //0*3 = 0, 1*3 = 3
         }
 
         SetPlayerNameRpc(new FixedString64Bytes(requestedName));

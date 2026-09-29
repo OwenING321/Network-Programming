@@ -65,9 +65,9 @@ public class PlayerController : NetworkBehaviour
         //    moveInput.Normalize();
  
 
-        float angle = Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg;
+        float angle = Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg - aimAngleOffset;
 
-        bodyTransform.localRotation = Quaternion.Euler(0f, 0f, angle - aimAngleOffset);
+        bodyTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
         
         playerNetworkData.SetFacingAngleRPC(angle);
 
