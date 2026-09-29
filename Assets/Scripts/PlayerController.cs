@@ -7,8 +7,13 @@ public class PlayerController : NetworkBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     [SerializeField] private float moveSpeed = 5f;
     private float sprintMultiplyer = 2f;
-  
+    
+
+    [Header("Aiming")]
     [SerializeField] private Transform bodyTransform; //only rotate the body
+    [SerializeField] private float aimAngleOffset = -90f;
+    private PlayerNetworkData playerNetworkData;
+    private Vector2 aimInput;
     private Vector2 moveInput;
     private bool isSprinting = false;
     private PlayerControls controls;
@@ -21,6 +26,7 @@ public class PlayerController : NetworkBehaviour
     {
         controls = new PlayerControls();
         rb = GetComponent<Rigidbody2D>();
+        playerNetworkData = GetComponent<PlayerNetworkData>();
        
     }
 
@@ -39,22 +45,32 @@ public class PlayerController : NetworkBehaviour
         if (!IsOwner)
             return;
 
+        // check inputs 
         moveInput = controls.Player.Move.ReadValue<Vector2>();
         isSprinting = controls.Player.Sprint.IsPressed();
-        mouse = controls.Player.Mouse.ReadValue<Vector2>();
+        aimInput = controls.Player.Mouse.ReadValue<Vector2>();
 
-        Vector3 mousePos = Camera.main.ScreenToWorldPoint(mouse);
-        Vector3 mouseDir = mousePos - rb.transform.position;
-        if (moveInput.sqrMagnitude > 1f)
-        {
-            moveInput.Normalize();
-        }
+        //Vector3 mousePos = Camera.main.ScreenToWorldPoint(aimInput); // convert screenspace mouse pos to world space
+        //Vector3 mouseDir = mousePos - rb.transform.position;
+        
 
-        if (moveInput.sqrMagnitude >= 0.00f)
-        {
-            float angle = Mathf.Atan2(-mouseDir.x, mouseDir.y) * Mathf.Rad2Deg;
-            bodyTransform.rotation = Quaternion.Euler(0f, 0f, angle);
-        }
+        float distanceFromCamera = Mathf.Abs(Camera.main.transform.position.z - transform.position.z);
+       
+        
+        
+        Vector3 mouseWorld = Camera.main.ScreenToWorldPoint(new Vector3(aimInput.x, aimInput.y, distanceFromCamera));
+        Vector2 direction = (Vector2)mouseWorld - (Vector2)transform.position;
+
+        //if (moveInput.sqrMagnitude > 1f)
+        //    moveInput.Normalize();
+ 
+
+        float angle = Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg;
+
+        bodyTransform.localRotation = Quaternion.Euler(0f, 0f, angle - aimAngleOffset);
+        
+        playerNetworkData.SetFacingAngleRPC(angle);
+
     }
 
     private void FixedUpdate()

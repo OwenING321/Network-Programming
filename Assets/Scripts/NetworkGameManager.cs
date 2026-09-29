@@ -17,6 +17,7 @@ public class NetworkGameManager : MonoBehaviour
 
     private bool isConnected;
 
+   
  
     public void Update()
     {

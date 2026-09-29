@@ -1,3 +1,4 @@
+using System.Xml.Serialization;
 using TMPro;
 using Unity.Collections;
 using Unity.Netcode;
@@ -16,6 +17,10 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public NetworkVariable<bool> isReady = new NetworkVariable<bool>(false);
 
+    public NetworkVariable<float> facingAngle = new NetworkVariable<float>(0f); //stores facing angle
+
+    [SerializeField] private Transform playerVisual;
+
     //[SerializeField] private SpriteRenderer ownerPlayer;
 
     [SerializeField] private GameObject localPlayerMarker;
@@ -32,20 +37,28 @@ public class PlayerNetworkData : NetworkBehaviour
         if (localPlayerMarker != null)
             localPlayerMarker.SetActive(IsOwner); //add colour change aswell
 
-        if (!IsOwner)
-            return;
-
-        CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
-        cameraFollow.SetTarget(transform);
-        
-                PlayerName.OnValueChanged += OnNameChanged;
+        facingAngle.OnValueChanged += OnFacingAngleChanged;
+        PlayerName.OnValueChanged += OnNameChanged;
         isReady.OnValueChanged += OnBoolValueChanged;
         Health.OnValueChanged += OnIntValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
 
-        UpdatePlayerDisplay();
 
- 
+        if (!IsOwner)
+            return;
+
+      
+
+        CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
+        cameraFollow.SetTarget(transform);
+        
+              
+
+        UpdatePlayerDisplay();
+        ApplyFacingValue(facingAngle.Value);
+
+        if (!IsOwner) return;
+
 
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
       
@@ -70,6 +83,7 @@ public class PlayerNetworkData : NetworkBehaviour
         isReady.OnValueChanged -= OnBoolValueChanged;
         Health.OnValueChanged -= OnIntValueChanged;
         Score.OnValueChanged -= OnIntValueChanged;
+        facingAngle.OnValueChanged -= OnFacingAngleChanged;
     }
 
     private void OnNameChanged(FixedString64Bytes previousValue,
@@ -88,6 +102,21 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
     }
 
+    private void OnFacingAngleChanged(float oldAngle, float newAngle)
+    {
+        if (IsOwner) return;
+
+        ApplyFacingValue(newAngle);
+        
+    }
+
+    private void ApplyFacingValue(float angle)
+    {
+        if (playerVisual == null) return;
+
+        playerVisual.localRotation = Quaternion.Euler(0f, 0f, angle);
+    }
+
     private void UpdatePlayerDisplay()
     {
         if (playerInfoText == null)
@@ -98,6 +127,8 @@ public class PlayerNetworkData : NetworkBehaviour
             $"|{Health.Value}" +
             $"|{Score.Value}|\n" + 
         $"Ready? {isReady.Value}";
+
+       
     }
 
     [Rpc(SendTo.Server)]
@@ -119,7 +150,7 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         isReady.Value = ready;
     }
-
+  
     public void TakeDamage(int damage)
     {
         if (!IsServer)
@@ -134,6 +165,15 @@ public class PlayerNetworkData : NetworkBehaviour
             return;
 
         Score.Value += amount;
+    }
+
+    [Rpc(SendTo.Server)]
+    public void SetFacingAngleRPC(float angle)
+    {
+       
+        facingAngle.Value = angle;
+
+        Debug.Log(angle);
     }
 
     private void Update()
