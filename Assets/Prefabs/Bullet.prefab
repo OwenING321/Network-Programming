@@ -247,3 +247,4 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   speed: 10
   lifetime: 2
+  impactEffect: {fileID: 404758633097554875, guid: b166a9e5e9d63cd419fa296478c2718a, type: 3}

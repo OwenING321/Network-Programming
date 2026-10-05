@@ -19,6 +19,9 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public NetworkVariable<float> facingAngle = new NetworkVariable<float>(0f); //stores facing angle
 
+    public NetworkVariable<int> Ammo = new NetworkVariable<int>(0);
+
+
     [SerializeField] private Transform playerVisual;
 
     //[SerializeField] private SpriteRenderer ownerPlayer;
@@ -42,6 +45,7 @@ public class PlayerNetworkData : NetworkBehaviour
         isReady.OnValueChanged += OnBoolValueChanged;
         Health.OnValueChanged += OnIntValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
+        Ammo.OnValueChanged += OnIntValueChanged;
 
       
     
@@ -77,6 +81,7 @@ public class PlayerNetworkData : NetworkBehaviour
         Health.OnValueChanged -= OnIntValueChanged;
         Score.OnValueChanged -= OnIntValueChanged;
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
+        Ammo.OnValueChanged -= OnIntValueChanged;
     }
 
     private void OnNameChanged(FixedString64Bytes previousValue,
@@ -117,9 +122,10 @@ public class PlayerNetworkData : NetworkBehaviour
 
         playerInfoText.text =
             $"{PlayerName.Value}" +
-            $"|{Health.Value}" +
-            $"|{Score.Value}|\n" + 
-        $"Ready? {isReady.Value}";
+            $" | HP: {Health.Value}\n" +
+            $" | Score: {Score.Value}\n" + 
+            $"Ready? {isReady.Value}\n" +
+            $"Ammo: {Ammo.Value}";
 
        
     }
@@ -166,7 +172,6 @@ public class PlayerNetworkData : NetworkBehaviour
        
         facingAngle.Value = angle;
 
-        Debug.Log(angle);
     }
 
     private void Update()

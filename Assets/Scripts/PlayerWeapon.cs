@@ -1,15 +1,39 @@
+using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 public class PlayerWeapon : NetworkBehaviour
 {
     [SerializeField] private NetworkObject projectilePrefab;
     [SerializeField] private Transform firePoint;
-    [SerializeField] private float fireInterval = 0.25f;
+    [SerializeField] private GameObject gunFlash;
+   
     private PlayerControls controls;
+    private PlayerNetworkData playerData;
+
+    private NetworkProjectile projectileData;
+
+    //HEADER
+    private float fireInterval;
+
+    private float bulletSpeed;
+    private float bulletCount;
+    private int bulletDamage;
+    private float angleOffset;
+    private Quaternion bulletOffsetAngle;
+
+    private enum GunType { PISTOL, SHOTGUN, SNIPER };
+    private GunType gunType;
+
     private float nextFireTime;
     private void Awake()
     {
         controls = new PlayerControls();
+        playerData = GetComponent<PlayerNetworkData>();
+        projectileData = GetComponent<NetworkProjectile>();
+        
+        SwitchGun(GunType.PISTOL);
+
     }
     public override void OnNetworkSpawn()
     {
@@ -28,26 +52,128 @@ public class PlayerWeapon : NetworkBehaviour
         if (!IsOwner)
             return;
 
+        GunController();
+
         if (controls.Player.Fire.WasPressedThisFrame())
         {
-            RequestFireRpc(firePoint.position, firePoint.rotation);
+            
+            RequestFireRpc(); //wanna do something? check with the server.
+        }
+    }
+
+    private void GunController()
+    {
+        if (controls.Player.SwitchToPistol.WasPerformedThisFrame())
+        {
+            SwitchGunRpc(GunType.PISTOL); 
+        }
+        if (controls.Player.SwitchToShotgun.WasPerformedThisFrame())
+        {
+            SwitchGunRpc(GunType.SHOTGUN); 
+        }
+        if (controls.Player.SwitchToSniper.WasPerformedThisFrame())
+        {
+            SwitchGunRpc(GunType.SNIPER); 
         }
     }
 
     [Rpc(SendTo.Server)]
-    private void RequestFireRpc(Vector3 spawnPosition, Quaternion spawnRotation)
+    private void SwitchGunRpc(GunType type)
     {
+        SwitchGun(type);
+    }
+    private void SwitchGun(GunType type) {
+
+        gunType = type;
+
+        switch (type)
+        {
+            case GunType.PISTOL:
+
+                fireInterval = 0.25f;
+                bulletSpeed = 10f;
+                bulletCount = 1;
+                playerData.Ammo.Value = 30;
+                bulletDamage = 10;
+                break;
+
+            case GunType.SHOTGUN:
+
+                fireInterval = 1.0f;
+                bulletSpeed = 15.0f;
+                bulletCount = 5;
+                playerData.Ammo.Value = 20; //reload button?
+                bulletDamage = 5;
+                break;
+
+            case GunType.SNIPER:
+                fireInterval = 3.0f;
+                bulletCount = 1;
+                playerData.Ammo.Value = 4; //reload button?
+                bulletDamage = 75;
+
+                break;
+
+        }
+    }
+
+
+    [Rpc(SendTo.Server)]
+    private void RequestFireRpc()
+    {
+        Vector3 firePos = firePoint.transform.position; //get the player details to prevent client-side interference
+        Quaternion fireRot = firePoint.transform.rotation;
+        bulletOffsetAngle = fireRot; //seperate version of fireRot for different weapons
+
+        if (playerData.Ammo.Value < 1) return; // no ammo no shooting unc
+       
+
         if (Time.time < nextFireTime)
             return;
 
         nextFireTime = Time.time + fireInterval;
 
-        NetworkObject projectile = Instantiate(projectilePrefab,spawnPosition,spawnRotation);
+        float spreadAngle = 20f;
 
-        projectile.Spawn();// only 1 spawn to prevent 'already spawned' network error
 
-        NetworkProjectile projectileData = projectile.GetComponent<NetworkProjectile>(); //after it spawns cause we want the data of the spawned projectile
+        for (int i = 0; i < bulletCount; i++)
+        {
+            if (gunType == GunType.SHOTGUN)
+            {
+                angleOffset = -spreadAngle / 2f + (spreadAngle / (bulletCount - 1) * i); // AI did this calculation
+                bulletOffsetAngle = fireRot * Quaternion.Euler(0, 0, angleOffset);
+            }
 
-        projectileData.Initialise(OwnerClientId);
+            NetworkObject projectile = Instantiate(projectilePrefab, firePos, bulletOffsetAngle);
+
+            playerData.Ammo.Value--;
+
+            ShowMuzzleFlashRpc();
+
+            projectile.Spawn();// only 1 spawn to prevent 'already spawned' network error
+
+            NetworkProjectile projectileData = projectile.GetComponent<NetworkProjectile>(); //get projectile data after it spawns cause we want the data of the spawned projectile
+
+            projectileData.Initialise(OwnerClientId, bulletSpeed, bulletDamage); //set this projectile to an owner
+        }
+       
     }
+
+
+    [Rpc(SendTo.Everyone)]
+    private void ShowMuzzleFlashRpc()
+    {
+        StartCoroutine(MuzzleFlash());
+
+    }
+    private IEnumerator MuzzleFlash() //not getting the RPC?
+    {
+        gunFlash.SetActive(true);
+
+        yield return new WaitForSeconds(0.1f);
+
+        gunFlash.SetActive(false);
+    }
+
+ 
 }

@@ -1,18 +1,26 @@
+using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 public class NetworkProjectile : NetworkBehaviour
 {
-    [SerializeField] private float speed = 10f;
+    public float speed = 10f;
+    public int damage = 0;
     [SerializeField] private float lifetime = 2f;
 
-    private ulong dhpwtmrifohClientID;
+    [SerializeField] private GameObject impactEffect;
+    private PlayerWeapon playerWeapon;
+    private ulong shooterClientID;
     private float despawnTime;
     public override void OnNetworkSpawn()
     {
         if (!IsServer)
             return;
         despawnTime = Time.time + lifetime;
+        playerWeapon = GetComponent<PlayerWeapon>();
+       
     }
+
+  
     private void Update()
     {
         if (!IsServer)
@@ -30,43 +38,64 @@ public class NetworkProjectile : NetworkBehaviour
     {
         if (!IsServer) return;
 
+        //WALL CHECK IS FIRST SO THE CODE WORKS IF THERE ARE NO TARGETS AROUND
+        if (other.CompareTag("Wall"))
+        {
+            ImpactEffectRpc(transform.position); //play effect
+            NetworkObject.Despawn(); //despawn bullet
+        }
+
         PlayerNetworkData target = other.GetComponent<PlayerNetworkData>(); // get a load of this guy
 
-        if (target == null) return; //if trigger is not the target nah
+        if (target == null) return; //if theres no target
 
-        if (target.OwnerClientId == dhpwtmrifohClientID) return; // if trigger is shooter nah
+        if (target.OwnerClientId == shooterClientID) return; // if projectile hits himself, dont do anything
 
+     
         //literally else
 
-        target.TakeDamage(10);
 
-        PlayerNetworkData shooter = FindShooter();
+        ImpactEffectRpc(transform.position);
+
+        target.TakeDamage(damage);
+
+        PlayerNetworkData shooter = FindShooter(); //doing this cause there might be more than 1 shooter candidate
 
         if (shooter != null)
             shooter.AddScore(1);
 
+        
         NetworkObject.Despawn();
 
     }
 
-    public void Initialise(ulong clientId)
+    [Rpc(SendTo.Everyone)]
+    private void ImpactEffectRpc(Vector3 hitPos)
+    {
+       GameObject effect = Instantiate(impactEffect, hitPos, Quaternion.identity);
+
+        Destroy(effect, 0.05f);
+    }
+
+  
+
+    public void Initialise(ulong clientId, float bulletSpeed, int bulletDamage)
     {
         if (!IsServer) return;
         
-        dhpwtmrifohClientID = clientId;
-        
+        shooterClientID = clientId;  // shooterClientID = OwnerClientID
+        speed = bulletSpeed;
+        damage = bulletDamage;
     }
 
     private PlayerNetworkData FindShooter()
     {
-        if (!NetworkManager.ConnectedClients.TryGetValue(dhpwtmrifohClientID, out NetworkClient client))
+        if (!NetworkManager.ConnectedClients.TryGetValue(shooterClientID, out NetworkClient client))
             return null;
 
-        if (client.PlayerObject == null) return null;
+        if (client.PlayerObject == null) return null; //saftey check
 
         return client.PlayerObject.GetComponent<PlayerNetworkData>();
-
-
 
     }
 }
