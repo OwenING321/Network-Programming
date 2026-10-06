@@ -57,14 +57,18 @@ public class NetworkProjectile : NetworkBehaviour
 
         ImpactEffectRpc(transform.position);
 
-        target.TakeDamage(damage);
+        bool killedPlayer = target.TakeDamage(damage);
 
-        PlayerNetworkData shooter = FindShooter(); //doing this cause there might be more than 1 shooter candidate
+        if (killedPlayer)
+        {
+            PlayerNetworkData shooter = FindShooter(); //doing this cause there might be more than 1 shooter candidate
 
-        if (shooter != null)
-            shooter.AddScore(1);
-
-        
+            if (shooter != null)
+            {
+                shooter.AddScore(1);
+            }
+        }
+      
         NetworkObject.Despawn();
 
     }

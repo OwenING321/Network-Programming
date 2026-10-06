@@ -11,7 +11,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public NetworkVariable<FixedString64Bytes> PlayerName = new NetworkVariable<FixedString64Bytes>("Player"); // NetworkVariables keep the sync
 
-    public NetworkVariable<int> Health =  new NetworkVariable<int>(100);
+    public NetworkVariable<int> Health = new NetworkVariable<int>(100);
 
     public NetworkVariable<int> Score = new NetworkVariable<int>(0);
 
@@ -21,18 +21,22 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public NetworkVariable<int> Ammo = new NetworkVariable<int>(0);
 
+    public NetworkVariable<bool> isAlive = new NetworkVariable<bool>(true);
 
+    public NetworkVariable<float> respawnTime = new NetworkVariable<float>(0);
+    [SerializeField] private float respawnDelay = 2f;
+    private int maxHealth = 100;
     [SerializeField] private Transform playerVisual;
 
     //[SerializeField] private SpriteRenderer ownerPlayer;
 
     [SerializeField] private GameObject localPlayerMarker;
 
-   
+
 
     private void Awake()
     {
-       
+
         //ownerPlayer = GetComponent<SpriteRenderer>();
     }
     public override void OnNetworkSpawn() //when the connection is made
@@ -46,11 +50,14 @@ public class PlayerNetworkData : NetworkBehaviour
         Health.OnValueChanged += OnIntValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
         Ammo.OnValueChanged += OnIntValueChanged;
+        isAlive.OnValueChanged += OnAliveChanged;
+        //respawnTime.OnValueChanged += OnRespawnChanged;
 
-      
-    
+
         UpdatePlayerDisplay();
+        UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
+        
 
         if (!IsOwner) return;
 
@@ -58,7 +65,7 @@ public class PlayerNetworkData : NetworkBehaviour
         cameraFollow.SetTarget(transform);
 
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-      
+
         gameManager.localPlayer = this; // manager knows which player belongs to local client
 
         string requestedName = gameManager.GetPlayerName();
@@ -82,6 +89,8 @@ public class PlayerNetworkData : NetworkBehaviour
         Score.OnValueChanged -= OnIntValueChanged;
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
         Ammo.OnValueChanged -= OnIntValueChanged;
+        isAlive.OnValueChanged -= OnAliveChanged;
+      //  respawnTime.OnValueChanged -= OnRespawnChanged;
     }
 
     private void OnNameChanged(FixedString64Bytes previousValue,
@@ -94,18 +103,33 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
     }
 
-
     private void OnIntValueChanged(int previousValue, int newValue)
     {
         UpdatePlayerDisplay();
     }
 
+    private void OnAliveChanged(bool previousValue, bool newValue)
+    {
+        UpdatePlayerDisplay();
+        UpdateAliveDisplay();
+
+        if (!newValue)
+        {
+            Debug.Log($"{PlayerName.Value} is now dead on this client");
+        }
+    }
+
+    //private void OnRespawnChanged(float previousValue, float newValue)
+    //{
+    //    UpdatePlayerDisplay();
+    //    UpdateRespawnDisplay();
+    //}
     private void OnFacingAngleChanged(float oldAngle, float newAngle)
     {
         if (IsOwner) return;
 
         ApplyFacingValue(newAngle);
-        
+
     }
 
     private void ApplyFacingValue(float angle)
@@ -120,14 +144,46 @@ public class PlayerNetworkData : NetworkBehaviour
         if (playerInfoText == null)
             return;
 
+        string status = "";
+        if (isAlive.Value == false)
+            status = "\n DEAD";
+
+
         playerInfoText.text =
             $"{PlayerName.Value}" +
             $" | HP: {Health.Value}\n" +
-            $" | Score: {Score.Value}\n" + 
+            $" | Score: {Score.Value}\n" +
             $"Ready? {isReady.Value}\n" +
-            $"Ammo: {Ammo.Value}";
+            $"Ammo: {Ammo.Value}\n" +
+            status;
+    }
 
-       
+
+    private void UpdateAliveDisplay()
+    {
+        if(playerVisual != null)
+        {
+            playerVisual.gameObject.SetActive(isAlive.Value);
+        }
+    }
+
+    private void UpdateRespawnDisplay()
+    {
+        if (playerInfoText == null) return;
+
+        if (isAlive.Value) return;
+
+        float remainingTime = respawnTime.Value - Time.time;
+        int secondsRemaining = Mathf.CeilToInt(remainingTime);
+        secondsRemaining = Mathf.Max(secondsRemaining, 0);
+
+        playerInfoText.text =
+      $"{PlayerName.Value}" +
+      $" | Score: {Score.Value}\n" +
+      $"DEAD\n" +
+      $"Respawning in {secondsRemaining}...";
+   
+
     }
 
     [Rpc(SendTo.Server)]
@@ -150,12 +206,25 @@ public class PlayerNetworkData : NetworkBehaviour
         isReady.Value = ready;
     }
   
-    public void TakeDamage(int damage)
+    public bool TakeDamage(int damage)
     {
         if (!IsServer)
-            return;
+            return false;
 
-        Health.Value = Mathf.Max(Health.Value - damage, 0);
+        if(!isAlive.Value) return false; //dead man takes no damage
+
+        Health.Value = Mathf.Max(Health.Value - damage, 0); //take damage
+
+        if(Health.Value <= 0) //check if player is dead
+        {
+            isAlive.Value = false;
+            respawnTime.Value = Time.time + respawnDelay;
+
+            Debug.Log($"{PlayerName.Value} has died");
+
+            return true;
+        }
+        return false;
     }
 
     public void AddScore(int amount)
@@ -177,13 +246,43 @@ public class PlayerNetworkData : NetworkBehaviour
     private void Update()
     {
         // TEMPORARY LAB TEST CODE 
+
+        if (!isAlive.Value)
+        {
+            UpdateRespawnDisplay();
+        }
+
         if (!IsServer)
             return;
 
-        if (Keyboard.current.hKey.wasPressedThisFrame)
-            TakeDamage(10);
-
-        if (Keyboard.current.pKey.wasPressedThisFrame)
-            AddScore(1);
+        if (!isAlive.Value && Time.time > respawnTime.Value)
+        {
+            Respawn();
+        }
     }
+
+    private void Respawn()
+    {
+        SpawnManager spawnManager = FindFirstObjectByType<SpawnManager>(); //find spawnManager
+
+        if (spawnManager == null) return;
+
+        Transform spawnPoint = spawnManager.GetRandomSpawnPoints();
+
+        if(spawnPoint == null) return;
+
+        TeleportPlayerRpc(spawnPoint.position);
+
+        Health.Value = maxHealth;
+        isAlive.Value = true;
+    }
+
+
+    [Rpc(SendTo.Owner)]
+
+    private void TeleportPlayerRpc(Vector3 pos)
+    {
+        transform.position = pos; //player pos is set to a random spawnpoint
+    }
+    
 }

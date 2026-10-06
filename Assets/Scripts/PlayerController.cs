@@ -12,7 +12,7 @@ public class PlayerController : NetworkBehaviour
     [Header("Aiming")]
     [SerializeField] private Transform bodyTransform; //only rotate the body
     [SerializeField] private float aimAngleOffset = -90f;
-    private PlayerNetworkData playerNetworkData;
+    private PlayerNetworkData playerData;
     private Vector2 aimInput;
     private Vector2 moveInput;
     private bool isSprinting = false;
@@ -26,7 +26,7 @@ public class PlayerController : NetworkBehaviour
     {
         controls = new PlayerControls();
         rb = GetComponent<Rigidbody2D>();
-        playerNetworkData = GetComponent<PlayerNetworkData>();
+        playerData = GetComponent<PlayerNetworkData>();
        
     }
 
@@ -50,6 +50,12 @@ public class PlayerController : NetworkBehaviour
         isSprinting = controls.Player.Sprint.IsPressed();
         aimInput = controls.Player.Mouse.ReadValue<Vector2>();
 
+        if (!playerData.isAlive.Value) // if dead don't move
+        {
+            moveInput = Vector2.zero;
+            return;
+        }
+
         //Vector3 mousePos = Camera.main.ScreenToWorldPoint(aimInput); // convert screenspace mouse pos to world space
         //Vector3 mouseDir = mousePos - rb.transform.position;
         
@@ -68,15 +74,16 @@ public class PlayerController : NetworkBehaviour
         float angle = Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg - aimAngleOffset;
 
         bodyTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
-        
-        playerNetworkData.SetFacingAngleRPC(angle);
+
+        playerData.SetFacingAngleRPC(angle);
 
     }
 
     private void FixedUpdate()
     {
-        if (!IsOwner) 
-            return;
+        if (!IsOwner) return;
+
+        if (!playerData.isAlive.Value) return; //if dead return
 
         float currentSpeed = moveSpeed;
         if (isSprinting)

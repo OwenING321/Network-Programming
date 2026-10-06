@@ -13,9 +13,8 @@ public class PlayerWeapon : NetworkBehaviour
 
     private NetworkProjectile projectileData;
 
-    //HEADER
+   
     private float fireInterval;
-
     private float bulletSpeed;
     private float bulletCount;
     private int bulletDamage;
@@ -49,8 +48,8 @@ public class PlayerWeapon : NetworkBehaviour
 
     private void Update()
     {
-        if (!IsOwner)
-            return;
+        if (!IsOwner) return;
+        if (!playerData.isAlive.Value) return;
 
         GunController();
 
@@ -121,6 +120,8 @@ public class PlayerWeapon : NetworkBehaviour
     [Rpc(SendTo.Server)]
     private void RequestFireRpc()
     {
+        if (!playerData.isAlive.Value) return; //double check for security
+
         Vector3 firePos = firePoint.transform.position; //get the player details to prevent client-side interference
         Quaternion fireRot = firePoint.transform.rotation;
         bulletOffsetAngle = fireRot; //seperate version of fireRot for different weapons
