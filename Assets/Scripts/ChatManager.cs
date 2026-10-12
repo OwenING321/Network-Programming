@@ -20,10 +20,7 @@ public class ChatManager : NetworkBehaviour
 
     void Awake()
     {
-        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-
-        playerNetworkData = gameManager.localPlayer;
-
+        
         Singleton = this;
        
     }
@@ -31,14 +28,14 @@ public class ChatManager : NetworkBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (Keyboard.current.enterKey.wasPressedThisFrame)
-        { //press T to toggle in and out of typing mode
+        if (!Keyboard.current.enterKey.wasPressedThisFrame) return;
 
-            Debug.Log(playerNetworkData);
+        var gameManager = FindFirstObjectByType<NetworkGameManager>();
+        var player = gameManager.localPlayer;
 
-            SendChatMessage(chatInput.text, playerNetworkData.PlayerName.Value.ToString());
-            chatInput.text = ""; 
-        }
+        SendChatMessage(chatInput.text, player.PlayerName.Value.ToString());
+        chatInput.text = ""; 
+        
     }
 
     void SendChatMessage(string message, string playerName)

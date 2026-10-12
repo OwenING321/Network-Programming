@@ -8,9 +8,9 @@ public class ChatMessage : MonoBehaviour
     [SerializeField] private TextMeshProUGUI messageText;
     
 
-    public void setMessage(string playerName)
+    public void setMessage(string message)
     {
-        messageText.text = playerName;
+        messageText.text = message;
     }
 }
 
