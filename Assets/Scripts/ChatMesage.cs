@@ -1,16 +1,16 @@
 using UnityEngine;
-
-public class ChatMesage : MonoBehaviour
+using TMPro;
+using System;
+public class ChatMessage : MonoBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
 
-    // Update is called once per frame
-    void Update()
+    [SerializeField] private TextMeshProUGUI messageText;
+    
+
+    public void setMessage(string playerName)
     {
-        
+        messageText.text = playerName;
     }
 }
+

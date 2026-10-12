@@ -245,8 +245,6 @@ public class PlayerNetworkData : NetworkBehaviour
 
     private void Update()
     {
-        // TEMPORARY LAB TEST CODE 
-
         if (!isAlive.Value)
         {
             UpdateRespawnDisplay();
