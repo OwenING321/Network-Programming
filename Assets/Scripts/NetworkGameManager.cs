@@ -1,14 +1,14 @@
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using TMPro;
+using Unity.Collections;
 using Unity.Netcode; 
 using UnityEditor.Networking.PlayerConnection;
+using UnityEditor.PackageManager;
 using UnityEngine; 
 using UnityEngine.InputSystem;
-using UnityEngine.SocialPlatforms.Impl;
-using UnityEngine.UI;
-using System.Collections.Generic;
-using Unity.Collections;
 
 public class NetworkGameManager : MonoBehaviour
 {
@@ -21,14 +21,20 @@ public class NetworkGameManager : MonoBehaviour
     public PlayerNetworkData localPlayer;
     private Dictionary<ulong, PlayerData> connectedPlayers = new Dictionary<ulong, PlayerData>();
     private Dictionary<ulong, PlayerData> disconnectedPlayers = new Dictionary<ulong, PlayerData>();
+    private Dictionary<string, PlayerData> savedSessions = new Dictionary<string, PlayerData>();
     private bool isConnected;
     private bool isSubscribed = false;
+    private string sessionID; 
     private void Start()
     {
         isSubscribed = false;
 
     }
     
+    private void Awake()
+    {
+        sessionID = Guid.NewGuid().ToString();
+    }
     private void OnEnable()
     {
         
@@ -67,24 +73,28 @@ public class NetworkGameManager : MonoBehaviour
 
         if (connectedPlayers.TryGetValue(clientId, out PlayerData player))
         {
-            disconnectedPlayers[clientId] = player;
+       
+            if (!string.IsNullOrEmpty(player.SessionID))
+            {
+                savedSessions[player.SessionID] = player;
+                UnityEngine.Debug.Log($"Saved session for {player.PlayerName}, " + $"Score: {player.score}");
+            }
+
             connectedPlayers.Remove(clientId);
-
-           UnityEngine.Debug.Log($"Saved disconnected player: {player.PlayerName}, " +
-                 $"Score: {player.score}. Connected: " +
-                 $"{connectedPlayers.Count}, Disconnected: " +
-                 $"{disconnectedPlayers.Count}");
-
+            
         }
     }
 
 
     public void Update()
     {
+        if (NetworkManager.Singleton != null && !isSubscribed)
+        {
+            OnEnable();
+            isSubscribed = true;
+        }
 
-        if(NetworkManager.Singleton != null && !isSubscribed) { OnEnable(); }
-        isSubscribed = true;
-        
+
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && NetworkManager.Singleton != null && NetworkManager.Singleton.IsClient && !NetworkManager.Singleton.IsHost)
         {
             NetworkManager.Singleton.Shutdown(); //if escape was pressed and was the client
@@ -117,12 +127,48 @@ public class NetworkGameManager : MonoBehaviour
 
         player.PlayerName = playerName;
         player.score = score;
-
+        UnityEngine.Debug.Log($"Dictionary now contains score {player.score}");
         UnityEngine.Debug.Log($"Updated player {clientId}: " + $"{player.PlayerName}, Score: {player.score}");
             
     }
 
-    
+    public void RegisterPlayerSession(ulong clientId, string sessionId)
+    {
+        if (!NetworkManager.Singleton.IsServer) return;
+        if (!connectedPlayers.TryGetValue(clientId, out PlayerData player))
+        {
+            player = new PlayerData();
+            connectedPlayers.Add(clientId, player);
+        }
+        player.SessionID = sessionId;
+
+        if (savedSessions.TryGetValue(sessionId, out PlayerData savedPlayer))
+        {
+            player.PlayerName = savedPlayer.PlayerName;
+            player.score = savedPlayer.score;
+            player.kills = savedPlayer.kills;
+            player.deaths = savedPlayer.deaths;
+
+            UnityEngine.Debug.Log($"Found returning player: {player.PlayerName}, " +
+                 $"Saved Score: {player.score}");
+
+            if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client))
+            {
+                PlayerNetworkData networkData = client.PlayerObject?.GetComponent<PlayerNetworkData>();
+                if (networkData != null)
+                {
+                    networkData.RestoreScore(savedPlayer.score);
+                }
+            }
+        }
+        else
+        {
+            UnityEngine.Debug.Log($"New player session registered: {sessionId}");
+        }
+
+       
+
+    }
     public void StartHost()
     {
         NetworkManager.Singleton.StartHost();
@@ -138,6 +184,15 @@ public class NetworkGameManager : MonoBehaviour
 
     }
 
+    public string GetSessionID()
+    {
+        return sessionID;
+    }
+
+    public bool TryGetSavedSession(string sessionID, out PlayerData player)
+    {
+        return savedSessions.TryGetValue(sessionID, out player);
+    }
     private void showUI()
     {
         StartUI.SetActive(!isConnected);

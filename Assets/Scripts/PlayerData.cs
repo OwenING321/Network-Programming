@@ -8,5 +8,6 @@ public class PlayerData
     public int kills;
     public int deaths;
 
+    public string SessionID;
     
 }

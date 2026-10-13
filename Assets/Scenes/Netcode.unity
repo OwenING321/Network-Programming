@@ -1974,7 +1974,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 5138789977729007683
+    - rid: 5138790001387241538
       type: {class: NetworkSimulatorPreset, ns: Unity.Multiplayer.Tools.NetworkSimulator.Runtime, asm: Unity.Multiplayer.Tools.NetworkSimulator.Runtime}
       data:
         <Name>k__BackingField: 
@@ -1988,7 +1988,7 @@ MonoBehaviour:
       data:
         m_Configurations:
         - m_ClassPreset:
-            rid: 5138789977729007683
+            rid: 5138790001387241538
           m_ScriptableObjectPreset: {fileID: 11400000, guid: 0cb91b6f4cb0d8843958ed5d0bd1cc5d, type: 2}
           ChangeIntervalMilliseconds: 5000
 --- !u!4 &922091835
@@ -3017,7 +3017,6 @@ MonoBehaviour:
     PlayerPrefab: {fileID: 980073331602694386, guid: 211ca2b423b8a084789c2cde6fb0e521, type: 3}
     Prefabs:
       NetworkPrefabsLists:
-      - {fileID: 11400000, guid: e38b743f35f562041878414e46ed067f, type: 2}
       - {fileID: 11400000, guid: e38b743f35f562041878414e46ed067f, type: 2}
     TickRate: 30
     ClientConnectionBufferTimeout: 10

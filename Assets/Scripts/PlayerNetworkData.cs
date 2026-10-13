@@ -2,6 +2,8 @@ using System.Xml.Serialization;
 using TMPro;
 using Unity.Collections;
 using Unity.Netcode;
+using UnityEditor.Networking.PlayerConnection;
+using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -56,7 +58,7 @@ public class PlayerNetworkData : NetworkBehaviour
         
 
         if (!IsOwner) return;
-
+       
         CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
         cameraFollow.SetTarget(transform);
 
@@ -64,6 +66,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         gameManager.localPlayer = this; // manager knows which player belongs to local client
 
+       
         string requestedName = gameManager.GetPlayerName();
 
         if (string.IsNullOrWhiteSpace(requestedName))
@@ -75,6 +78,7 @@ public class PlayerNetworkData : NetworkBehaviour
         }
 
         SetPlayerNameRpc(new FixedString64Bytes(requestedName));
+        RegisterSessionRpc(new FixedString64Bytes(gameManager.GetSessionID()));
     }
 
     public override void OnNetworkDespawn()
@@ -93,7 +97,7 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         if (!IsServer) return;
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-        if (gameManager == null) {
+        if (gameManager != null) {
 
             gameManager.UpdatePlayerRecord(OwnerClientId, PlayerName.Value.ToString(), Score.Value);        
         
@@ -213,7 +217,14 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         isReady.Value = ready;
     }
-  
+
+    [Rpc(SendTo.Server)]
+    private void RegisterSessionRpc(FixedString64Bytes sessionId)
+    {
+        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+        if (gameManager == null) return;
+        gameManager.RegisterPlayerSession(OwnerClientId, sessionId.ToString());
+    }
     public bool TakeDamage(int damage)
     {
         if (!IsServer)
@@ -244,6 +255,14 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdateServerPlayerRecord();
     }
 
+    public void RestoreScore(int amount)
+    {
+        if (!IsServer) return;
+
+        Score.Value = amount;
+
+        UpdateServerPlayerRecord();
+    }
     [Rpc(SendTo.Server)]
     public void SetFacingAngleRPC(float angle)
     {
