@@ -34,11 +34,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
 
 
-    private void Awake()
-    {
 
-        //ownerPlayer = GetComponent<SpriteRenderer>();
-    }
     public override void OnNetworkSpawn() //when the connection is made
     {
         if (localPlayerMarker != null)
@@ -51,7 +47,7 @@ public class PlayerNetworkData : NetworkBehaviour
         Score.OnValueChanged += OnIntValueChanged;
         Ammo.OnValueChanged += OnIntValueChanged;
         isAlive.OnValueChanged += OnAliveChanged;
-        //respawnTime.OnValueChanged += OnRespawnChanged;
+       // respawnTime.OnValueChanged += OnRespawnChanged;
 
 
         UpdatePlayerDisplay();
@@ -90,7 +86,18 @@ public class PlayerNetworkData : NetworkBehaviour
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
         Ammo.OnValueChanged -= OnIntValueChanged;
         isAlive.OnValueChanged -= OnAliveChanged;
-      //  respawnTime.OnValueChanged -= OnRespawnChanged;
+     //   respawnTime.OnValueChanged -= OnRespawnChanged;
+    }
+
+    private void UpdateServerPlayerRecord()
+    {
+        if (!IsServer) return;
+        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+        if (gameManager == null) {
+
+            gameManager.UpdatePlayerRecord(OwnerClientId, PlayerName.Value.ToString(), Score.Value);        
+        
+        }
     }
 
     private void OnNameChanged(FixedString64Bytes previousValue,
@@ -121,8 +128,8 @@ public class PlayerNetworkData : NetworkBehaviour
 
     //private void OnRespawnChanged(float previousValue, float newValue)
     //{
-    //    UpdatePlayerDisplay();
-    //    UpdateRespawnDisplay();
+    //   UpdatePlayerDisplay();
+    //   UpdateRespawnDisplay();
     //}
     private void OnFacingAngleChanged(float oldAngle, float newAngle)
     {
@@ -173,7 +180,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (isAlive.Value) return;
 
-        float remainingTime = respawnTime.Value - Time.time;
+        float remainingTime = (float)NetworkManager.ServerTime.Time + respawnDelay;
         int secondsRemaining = Mathf.CeilToInt(remainingTime);
         secondsRemaining = Mathf.Max(secondsRemaining, 0);
 
@@ -198,6 +205,7 @@ public class PlayerNetworkData : NetworkBehaviour
             value = value.Substring(0, 16);
 
         PlayerName.Value = new FixedString64Bytes(value);
+        UpdateServerPlayerRecord();
     }
 
     [Rpc(SendTo.Server)]
@@ -218,7 +226,7 @@ public class PlayerNetworkData : NetworkBehaviour
         if(Health.Value <= 0) //check if player is dead
         {
             isAlive.Value = false;
-            respawnTime.Value = Time.time + respawnDelay;
+            respawnTime.Value = (float)NetworkManager.ServerTime.Time + respawnDelay;
 
             Debug.Log($"{PlayerName.Value} has died");
 
@@ -233,6 +241,7 @@ public class PlayerNetworkData : NetworkBehaviour
             return;
 
         Score.Value += amount;
+        UpdateServerPlayerRecord();
     }
 
     [Rpc(SendTo.Server)]
@@ -253,7 +262,7 @@ public class PlayerNetworkData : NetworkBehaviour
         if (!IsServer)
             return;
 
-        if (!isAlive.Value && Time.time > respawnTime.Value)
+        if (!isAlive.Value && NetworkManager.ServerTime.Time >= respawnTime.Value)
         {
             Respawn();
         }
