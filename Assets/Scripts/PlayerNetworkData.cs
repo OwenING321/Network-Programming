@@ -26,6 +26,7 @@ public class PlayerNetworkData : NetworkBehaviour
     public NetworkVariable<bool> isAlive = new NetworkVariable<bool>(true);
 
     public NetworkVariable<float> respawnTime = new NetworkVariable<float>(0);
+    private float respawnTimer;
     [SerializeField] private float respawnDelay = 2f;
     private int maxHealth = 100;
     [SerializeField] private Transform playerVisual;
@@ -126,6 +127,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (!newValue)
         {
+            respawnTimer = (float)NetworkManager.ServerTime.Time + respawnDelay;
             Debug.Log($"{PlayerName.Value} is now dead on this client");
         }
     }
@@ -184,7 +186,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (isAlive.Value) return;
 
-        float remainingTime = (float)NetworkManager.ServerTime.Time + respawnDelay;
+        float remainingTime = respawnTimer - (float)NetworkManager.ServerTime.Time;
         int secondsRemaining = Mathf.CeilToInt(remainingTime);
         secondsRemaining = Mathf.Max(secondsRemaining, 0);
 
