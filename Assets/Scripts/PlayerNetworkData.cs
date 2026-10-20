@@ -19,6 +19,8 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public NetworkVariable<bool> isReady = new NetworkVariable<bool>(false);
 
+    public NetworkVariable<bool> isPlaying = new NetworkVariable<bool>(false);
+
     public NetworkVariable<float> facingAngle = new NetworkVariable<float>(0f); //stores facing angle
 
     public NetworkVariable<int> Ammo = new NetworkVariable<int>(0);
@@ -36,6 +38,28 @@ public class PlayerNetworkData : NetworkBehaviour
     [SerializeField] private GameObject localPlayerMarker;
 
 
+    private void Update()
+    {
+        if (!isAlive.Value)
+        {
+            UpdateRespawnDisplay();
+        }
+
+        if (IsOwner && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            toggleReadyRpc();
+        }
+
+        if (!IsServer)
+            return;
+
+        if (!isAlive.Value && NetworkManager.ServerTime.Time >= respawnTime.Value)
+        {
+            Respawn();
+        }
+
+     
+    }
 
 
     public override void OnNetworkSpawn() //when the connection is made
@@ -46,6 +70,7 @@ public class PlayerNetworkData : NetworkBehaviour
         facingAngle.OnValueChanged += OnFacingAngleChanged;
         PlayerName.OnValueChanged += OnNameChanged;
         isReady.OnValueChanged += OnBoolValueChanged;
+        isPlaying.OnValueChanged += OnPlayingValueChanged;
         Health.OnValueChanged += OnIntValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
         Ammo.OnValueChanged += OnIntValueChanged;
@@ -75,7 +100,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (IsServer)
         {
-            transform.position = new Vector3(5, 0, 0f); //0*3 = 0, 1*3 = 3
+            transform.position = new Vector3(5, 0, 0f);
         }
 
         SetPlayerNameRpc(new FixedString64Bytes(requestedName));
@@ -86,6 +111,7 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         PlayerName.OnValueChanged -= OnNameChanged;
         isReady.OnValueChanged -= OnBoolValueChanged;
+        isPlaying.OnValueChanged -= OnPlayingValueChanged;
         Health.OnValueChanged -= OnIntValueChanged;
         Score.OnValueChanged -= OnIntValueChanged;
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
@@ -94,6 +120,11 @@ public class PlayerNetworkData : NetworkBehaviour
      //   respawnTime.OnValueChanged -= OnRespawnChanged;
     }
 
+    public void SetPlaying()
+    {
+        if (!IsServer) return;
+        isPlaying.Value = true;
+    }
     private void UpdateServerPlayerRecord()
     {
         if (!IsServer) return;
@@ -111,6 +142,11 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
     }
     private void OnBoolValueChanged(bool previousValue, bool newValue)
+    {
+        UpdatePlayerDisplay();
+    }
+
+    private void OnPlayingValueChanged(bool previousValue, bool newValue)
     {
         UpdatePlayerDisplay();
     }
@@ -161,12 +197,13 @@ public class PlayerNetworkData : NetworkBehaviour
         if (isAlive.Value == false)
             status = "\n DEAD";
 
+        string readyStatus = isPlaying.Value ? "PLAYING" : (isReady.Value ? "READY" : "NOT READY"); //if playing is true = playing, else check if ready
 
         playerInfoText.text =
             $"{PlayerName.Value}" +
             $" | HP: {Health.Value}\n" +
             $" | Score: {Score.Value}\n" +
-            $"Ready? {isReady.Value}\n" +
+            $"{readyStatus}\n" +
             $"Ammo: {Ammo.Value}\n" +
             status;
     }
@@ -215,9 +252,20 @@ public class PlayerNetworkData : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    public void setReadyRpc(bool ready)
+    private void toggleReadyRpc()
     {
-        isReady.Value = ready;
+        isReady.Value = !isReady.Value;
+        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+        if (gameManager != null)
+        {
+            Debug.Log("fought");
+            gameManager.CheckAllPlayersReady();
+        }
+
+        if (gameManager != null || gameManager.RoundStarted) return;
+
+      
+         
     }
 
     [Rpc(SendTo.Server)]
@@ -273,21 +321,6 @@ public class PlayerNetworkData : NetworkBehaviour
 
     }
 
-    private void Update()
-    {
-        if (!isAlive.Value)
-        {
-            UpdateRespawnDisplay();
-        }
-
-        if (!IsServer)
-            return;
-
-        if (!isAlive.Value && NetworkManager.ServerTime.Time >= respawnTime.Value)
-        {
-            Respawn();
-        }
-    }
 
     private void Respawn()
     {

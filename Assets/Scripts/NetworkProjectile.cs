@@ -45,6 +45,25 @@ public class NetworkProjectile : NetworkBehaviour
             NetworkObject.Despawn(); //despawn bullet
         }
 
+        NetworkEnemy enemy = other.GetComponent<NetworkEnemy>();
+
+        if (enemy != null)
+        {
+            bool killedEnemy = enemy.TakeDamage(damage);
+
+            if (killedEnemy) {
+
+                PlayerNetworkData shooter = FindShooter();
+
+                if (shooter != null) {
+                    shooter.AddScore(1);
+                }
+
+            }
+            NetworkObject.Despawn();
+            return;
+        }
+
         PlayerNetworkData target = other.GetComponent<PlayerNetworkData>(); // get a load of this guy
 
         if (target == null) return; //if theres no target

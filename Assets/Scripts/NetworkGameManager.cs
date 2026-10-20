@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using TMPro;
@@ -9,21 +10,27 @@ using UnityEditor.Networking.PlayerConnection;
 using UnityEditor.PackageManager;
 using UnityEngine; 
 using UnityEngine.InputSystem;
+using JetBrains.Annotations;
 
 public class NetworkGameManager : MonoBehaviour
 {
     [SerializeField] private TMP_InputField playerNameInput;
     [SerializeField] private GameObject StopUI;
     [SerializeField] private GameObject StartUI;
-
+    [SerializeField] private GameObject enemyPrefab;
     [SerializeField] private TMP_Text leaderboardText;
     private PlayerNetworkData[] currentPlayers;
     public PlayerNetworkData localPlayer;
     private Dictionary<ulong, PlayerData> connectedPlayers = new Dictionary<ulong, PlayerData>();
     private Dictionary<ulong, PlayerData> disconnectedPlayers = new Dictionary<ulong, PlayerData>();
     private Dictionary<string, PlayerData> savedSessions = new Dictionary<string, PlayerData>();
+
+    [SerializeField] private float enemyRespawnDelay = 3f;
     private bool isConnected;
     private bool isSubscribed = false;
+
+    private bool roundStarted = false;
+    public bool RoundStarted => roundStarted; ///????
     private string sessionID; 
     private void Start()
     {
@@ -63,6 +70,18 @@ public class NetworkGameManager : MonoBehaviour
         connectedPlayers.TryAdd(clientId, newPlayer);
         PlayerData player = connectedPlayers[clientId];
 
+        if (RoundStarted)
+        {
+            if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
+            {
+                if (client.PlayerObject != null) {
+                
+                    PlayerNetworkData networkData = client.PlayerObject.GetComponent<PlayerNetworkData>();
+                    if (networkData != null) networkData.SetPlaying(); //Restore playing when reconnecting
+                    
+                }
+            }
+        }
         UnityEngine.Debug.Log($"Player {player.PlayerName} registered. " + $"Total players: {connectedPlayers.Count}");
 
     }
@@ -122,7 +141,7 @@ public class NetworkGameManager : MonoBehaviour
 
         if(!connectedPlayers.TryGetValue(clientId, out PlayerData player)){
             player = new PlayerData();
-            connectedPlayers.Add(clientId, player);
+            connectedPlayers.Add(clientId, player); //if not a new player, create a new 'record' and add it to connectedPlayers dictonary
         }
 
         player.PlayerName = playerName;
@@ -166,8 +185,68 @@ public class NetworkGameManager : MonoBehaviour
             UnityEngine.Debug.Log($"New player session registered: {sessionId}");
         }
 
-       
+    }
 
+    public void CheckAllPlayersReady()
+    {
+        if (!NetworkManager.Singleton.IsServer || roundStarted) return;
+        if (NetworkManager.Singleton.ConnectedClients.Count < 2) return;
+
+        foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+        {
+
+            if (client.PlayerObject == null) return; // what does playerObject mean? if there are no players return? didnt we already check that? is this just extra safety? 
+
+            PlayerNetworkData player = client.PlayerObject.GetComponent<PlayerNetworkData>();
+
+            if (player == null || !player.isReady.Value) return;
+        }
+        roundStarted = true;
+
+       
+        SpawnEnemy();
+        foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+        {
+            if (client.PlayerObject == null) continue;
+            PlayerNetworkData player = client.PlayerObject.GetComponent<PlayerNetworkData>();
+            if (player != null) player.SetPlaying();
+        }
+
+        UnityEngine.Debug.Log("All Players ready unc ");
+
+    }
+
+    private void SpawnEnemy()
+    {
+        if (!NetworkManager.Singleton.IsServer) return;
+
+        SpawnManager spawnManager = FindFirstObjectByType<SpawnManager>();
+
+        if (spawnManager == null) return;
+
+        Transform spawnPoint = spawnManager.GetRandomSpawnPoints();
+
+        if (spawnPoint == null) return;
+        GameObject enemy = Instantiate(enemyPrefab, spawnPoint.position, Quaternion.identity);
+
+        enemy.GetComponent<NetworkObject>().Spawn();
+    }
+
+    public void ScheduleEnemyRespawn()
+    {
+       if(!NetworkManager.Singleton.IsServer) return;
+        StartCoroutine(RespawnEnemyAfterDelay());
+    }
+
+    private IEnumerator RespawnEnemyAfterDelay()
+    {
+        yield return new WaitForSeconds(enemyRespawnDelay);
+
+        if (!NetworkManager.Singleton.IsServer)
+        {
+            yield break;
+        }
+        SpawnEnemy();
     }
     public void StartHost()
     {
@@ -207,11 +286,11 @@ public class NetworkGameManager : MonoBehaviour
 
     }
 
-    public void IsReady()
-    {
-        localPlayer.setReadyRpc(!localPlayer.isReady.Value);
-        showUI();
-    }
+    //public void IsReady()
+    //{
+    //    localPlayer.setReadyRpc(!localPlayer.isReady.Value);
+    //    showUI();
+    //}
     public string GetPlayerName()
     {
 
