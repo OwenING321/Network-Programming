@@ -383,7 +383,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 406261063
+  GlobalObjectIdHash: 3306866106
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -499,6 +499,11 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+  isPlaying:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
   facingAngle:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
@@ -514,6 +519,12 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 1
+  respawnTime:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  respawnDelay: 2
   playerVisual: {fileID: 7764702575943801750}
   localPlayerMarker: {fileID: 2202630040834938318}
 --- !u!50 &2607114014340899673
@@ -657,6 +668,7 @@ MonoBehaviour:
   projectilePrefab: {fileID: -573378842855118737, guid: c24ec8d3c7cb9214a934d62660e68a1a, type: 3}
   firePoint: {fileID: 2376813262512265162}
   gunFlash: {fileID: 739060546912026319}
+  predictedProjectilePrefab: {fileID: 8867072114888511579, guid: ea967b4690d39aa429a07bbd820dd594, type: 3}
 --- !u!1 &2202630040834938318
 GameObject:
   m_ObjectHideFlags: 0

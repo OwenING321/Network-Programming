@@ -7,7 +7,7 @@ public class PlayerWeapon : NetworkBehaviour
     [SerializeField] private NetworkObject projectilePrefab;
     [SerializeField] private Transform firePoint;
     [SerializeField] private GameObject gunFlash;
-   
+    [SerializeField] private GameObject predictedProjectilePrefab; 
     private PlayerControls controls;
     private PlayerNetworkData playerData;
 
@@ -55,7 +55,11 @@ public class PlayerWeapon : NetworkBehaviour
 
         if (controls.Player.Fire.WasPressedThisFrame())
         {
-            
+            if (!IsServer)
+            {
+                Instantiate(predictedProjectilePrefab, firePoint.position, firePoint.rotation);
+            }
+
             RequestFireRpc(); //wanna do something? check with the server.
         }
     }
@@ -167,7 +171,7 @@ public class PlayerWeapon : NetworkBehaviour
         StartCoroutine(MuzzleFlash());
 
     }
-    private IEnumerator MuzzleFlash() //not getting the RPC?
+    private IEnumerator MuzzleFlash()
     {
         gunFlash.SetActive(true);
 

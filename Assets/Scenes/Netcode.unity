@@ -1020,6 +1020,7 @@ MonoBehaviour:
   enemyPrefab: {fileID: 980073331602694386, guid: d4d5213f1b5422a4ab31fb2eba0b5e5d, type: 3}
   leaderboardText: {fileID: 964225920}
   localPlayer: {fileID: 2640093944706026116, guid: 211ca2b423b8a084789c2cde6fb0e521, type: 3}
+  enemyRespawnDelay: 3
 --- !u!4 &349378127
 Transform:
   m_ObjectHideFlags: 0

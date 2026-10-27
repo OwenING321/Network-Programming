@@ -11,6 +11,7 @@ public class NetworkProjectile : NetworkBehaviour
     private PlayerWeapon playerWeapon;
     private ulong shooterClientID;
     private float despawnTime;
+    private Rigidbody2D rb;
     public override void OnNetworkSpawn()
     {
         if (!IsServer)
@@ -20,13 +21,21 @@ public class NetworkProjectile : NetworkBehaviour
        
     }
 
-  
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
+    private void FixedUpdate()
+    {
+        if (!IsServer) return;
+
+        rb.MovePosition(rb.position + (Vector2)transform.right * speed * Time.deltaTime);
+    }
+
     private void Update()
     {
-        if (!IsServer)
-            return;
- 
-    transform.position += transform.right * speed * Time.deltaTime;
+        if (!IsServer) return; //only server can despawn objects
 
         if (Time.time >= despawnTime)
         {
