@@ -244,14 +244,14 @@ public class NetworkGameManager : MonoBehaviour
     }
     public void StartHost()
     {
-        NetworkManager.Singleton.StartHost();
+        //NetworkManager.Singleton.StartHost();
         isConnected = true;
         showUI();
     }
 
     public void StartClient()
     {
-        NetworkManager.Singleton.StartClient();
+        NetworkManager.Singleton.StartClient(); //auto spawns cause network Manager is assigned
         isConnected = true;
         showUI();
 
@@ -285,9 +285,5 @@ public class NetworkGameManager : MonoBehaviour
     //    localPlayer.setReadyRpc(!localPlayer.isReady.Value);
     //    showUI();
     //}
-    public string GetPlayerName()
-    {
-
-        return playerNameInput.text;
-    }
+   
 }

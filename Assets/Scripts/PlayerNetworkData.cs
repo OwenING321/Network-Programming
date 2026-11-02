@@ -1,4 +1,4 @@
-using System.Xml.Serialization;
+,using System.Xml.Serialization;
 using TMPro;
 using Unity.Collections;
 using Unity.Netcode;
@@ -89,11 +89,12 @@ public class PlayerNetworkData : NetworkBehaviour
         cameraFollow.SetTarget(transform);
 
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+        MenuManager menuManager = GetComponent<MenuManager>();
 
         gameManager.localPlayer = this; // manager knows which player belongs to local client
 
        
-        string requestedName = gameManager.GetPlayerName();
+        string requestedName = SessionData.Instance.playerName;
 
         if (string.IsNullOrWhiteSpace(requestedName))
             requestedName = $"Player {OwnerClientId}";
