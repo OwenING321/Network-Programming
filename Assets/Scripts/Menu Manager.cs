@@ -19,7 +19,7 @@ public class MenuManager : NetworkBehaviour
     public void StartServer() //server POV
     {
         NetworkManager.Singleton.StartServer();
-        Debug.Log("Server Started");
+      
         if (IsServer)
         {
             sceneName = "Lobby";
@@ -33,9 +33,6 @@ public class MenuManager : NetworkBehaviour
     {
         //if game isnt currently running
 
-        Debug.Log($"SessionData: {SessionData.Instance}");
-        Debug.Log($"InputField: {playerNameInput}");
-        Debug.Log($"NetworkManager: {NetworkManager.Singleton}");
 
         SessionData.Instance.playerName = playerNameInput.text;
 

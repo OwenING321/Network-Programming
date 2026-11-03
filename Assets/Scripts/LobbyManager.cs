@@ -9,6 +9,7 @@ using UnityEditor.PackageManager;
 using UnityEngine;
 using static UnityEngine.LowLevelPhysics2D.PhysicsLayers;
 using UnityEngine.SceneManagement;
+using JetBrains.Annotations;
 
 public class LobbyManager : NetworkBehaviour
 {
@@ -18,6 +19,7 @@ public class LobbyManager : NetworkBehaviour
    [SerializeField] private TMP_Text[] playerInfoText;
 
     public NetworkList<LobbyPlayerData> players;
+    private bool isStarting = false;
 
 
     private void Awake()
@@ -28,8 +30,8 @@ public class LobbyManager : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        Debug.Log($"(networkSpawn) IsServer: {IsServer}");
-        Debug.Log($"(networkSpawn) Players: {players.Count}");
+      
+
         players.OnListChanged += OnPlayersChanged;
 
         if (IsClient && SessionData.Instance != null)
@@ -45,10 +47,10 @@ public class LobbyManager : NetworkBehaviour
     }
     private void OnEnable()
     {
-        Debug.Log("LobbyManager Enabled");
+   
         if (NetworkManager.Singleton != null)
         {
-            Debug.Log("Subscribing to connection");
+           
             NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnect;
         }
@@ -72,8 +74,6 @@ public class LobbyManager : NetworkBehaviour
     {
 
         if (!IsServer) return;
-
-        Debug.Log($"Client Connected: {clientId}");
 
         players.Add(new LobbyPlayerData(SessionData.Instance.playerName, false, clientId));
 
@@ -130,14 +130,14 @@ public class LobbyManager : NetworkBehaviour
     {
         ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
 
-        Debug.Log("Is this being called");
+       
         for (int i = 0; i < players.Count; i++)
         {
             LobbyPlayerData playerData = players[i];
 
             if (playerData.clientId == senderClientId)
             {
-                Debug.Log("is Ready or not");
+               
 
                 playerData.isReady = !playerData.isReady; //toggle ready status
 
@@ -171,16 +171,15 @@ public class LobbyManager : NetworkBehaviour
 
     private void LobbyController()
     {
+        if (!IsServer) return;
 
-        PlayerChecker();
+        if (isStarting) return;
 
-        if (PlayerChecker() == true) {
-            Debug.Log("Starting Game!!");
-            SwitchLobbyStateRPC(LobbyState.STARTINGGAME);
+        if (PlayerChecker()) {
+        
+            SwitchLobbyState(LobbyState.STARTINGGAME);
         }
         
-        
-       
     }
 
     private bool PlayerChecker()
@@ -191,7 +190,7 @@ public class LobbyManager : NetworkBehaviour
         {
             if (!player.isReady) return false;
         }
-        Debug.Log("Everyone is Ready");
+        
 
         return true;
     
@@ -208,29 +207,18 @@ public class LobbyManager : NetworkBehaviour
 
             case LobbyState.STARTINGGAME:
 
-                PlayGame();
+                if (IsServer)
+                {
+                    string gameScene = "Game";
+
+                    NetworkManager.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
+
+                }
                 break;
         }
     }
 
-    [Rpc(SendTo.Server)]
-    private void SwitchLobbyStateRPC(LobbyState state)
-    {
-        SwitchLobbyState(state);
-    }
 
-    private void PlayGame()
-    {
-        if (IsServer) {
-
-            string gameScene = "Game";
-
-            NetworkManager.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
-
-        }
-        
-
-    }
 
 }
 

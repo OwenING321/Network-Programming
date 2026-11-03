@@ -57,13 +57,15 @@ public class PlayerNetworkData : NetworkBehaviour
         {
             Respawn();
         }
-
-     
     }
 
 
     public override void OnNetworkSpawn() //when the connection is made
     {
+
+        Debug.Log(
+        $"PLAYER SPAWNED | IsOwner={IsOwner} | OwnerClientId={OwnerClientId}");
+
         if (localPlayerMarker != null)
             localPlayerMarker.SetActive(IsOwner); //add colour change aswell
 
@@ -81,10 +83,10 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
-        
 
+  
         if (!IsOwner) return;
-       
+
         CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
         cameraFollow.SetTarget(transform);
 
