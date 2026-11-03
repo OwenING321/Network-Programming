@@ -8,8 +8,8 @@ using UnityEngine;
     public struct LobbyPlayerData : INetworkSerializable, IEquatable<LobbyPlayerData>
     {
         public FixedString64Bytes name;
-    public ulong clientId;
-    public bool isReady;
+        public ulong clientId;
+        public bool isReady;
    
 
         public LobbyPlayerData(string name, bool ready, ulong clientId)
@@ -20,16 +20,16 @@ using UnityEngine;
         
         }
         public void NetworkSerialize<T> (BufferSerializer<T> serializer) where T : IReaderWriter
-    {
-        serializer.SerializeValue(ref name);
-        serializer.SerializeValue(ref isReady);
-        serializer.SerializeValue(ref clientId);
-    }
+        {
+             serializer.SerializeValue(ref name);
+             serializer.SerializeValue(ref isReady);
+             serializer.SerializeValue(ref clientId);
+        }
 
          public bool Equals(LobbyPlayerData other) { 
 
-            return name.Equals(other.name) && isReady == other.isReady;
-        }
+            return name.Equals(other.name) && isReady == other.isReady && clientId == other.clientId;
+         }
 
 
     }

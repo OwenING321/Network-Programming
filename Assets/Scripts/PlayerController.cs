@@ -42,8 +42,7 @@ public class PlayerController : NetworkBehaviour
 
     private void Update()
     {
-        if (!IsOwner)
-            return;
+       // if (!IsOwner) return;
 
         // check inputs 
         moveInput = controls.Player.Move.ReadValue<Vector2>();
@@ -81,7 +80,7 @@ public class PlayerController : NetworkBehaviour
 
     private void FixedUpdate()
     {
-        if (!IsOwner) return;
+        //if (!IsOwner) return;
 
         if (!playerData.isAlive.Value) return; //if dead return
 

@@ -2,7 +2,7 @@ using UnityEngine;
 
 
 
-public class SessionData : MonoBehaviour {
+public class SessionData : MonoBehaviour { //so it lives inbetween scenes
 
     public static SessionData Instance;
     

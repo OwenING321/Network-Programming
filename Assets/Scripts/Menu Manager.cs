@@ -10,7 +10,6 @@ public class MenuManager : NetworkBehaviour
     [SerializeField] private TMP_InputField playerNameInput;
     [SerializeField] private string sceneName = " ";
 
-    private LobbyManager lobbyManager;
 
     private void Awake()
     {
@@ -24,7 +23,7 @@ public class MenuManager : NetworkBehaviour
         if (IsServer)
         {
             sceneName = "Lobby";
-            var status = NetworkManager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+            NetworkManager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
         }
         
 
@@ -38,10 +37,9 @@ public class MenuManager : NetworkBehaviour
         Debug.Log($"InputField: {playerNameInput}");
         Debug.Log($"NetworkManager: {NetworkManager.Singleton}");
 
-        
         SessionData.Instance.playerName = playerNameInput.text;
 
-        lobbyManager.SubmitNameRPC(new FixedString64Bytes(SessionData.Instance.playerName));
+       
 
         NetworkManager.Singleton.StartClient(); //start client
 

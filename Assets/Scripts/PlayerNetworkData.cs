@@ -1,4 +1,4 @@
-,using System.Xml.Serialization;
+using System.Xml.Serialization;
 using TMPro;
 using Unity.Collections;
 using Unity.Netcode;
