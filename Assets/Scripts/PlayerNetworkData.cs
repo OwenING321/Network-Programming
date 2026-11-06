@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Xml.Serialization;
 using TMPro;
 using Unity.Collections;
@@ -6,6 +7,7 @@ using UnityEditor.Networking.PlayerConnection;
 using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PlayerNetworkData : NetworkBehaviour
 {
@@ -77,37 +79,15 @@ public class PlayerNetworkData : NetworkBehaviour
         Score.OnValueChanged += OnIntValueChanged;
         Ammo.OnValueChanged += OnIntValueChanged;
         isAlive.OnValueChanged += OnAliveChanged;
-       // respawnTime.OnValueChanged += OnRespawnChanged;
-
-
+        SceneManager.sceneLoaded += OnSceneLoaded;
+     
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
 
-  
-        if (!IsOwner) return;
-
-        CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
-        cameraFollow.SetTarget(transform);
-
-        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-        MenuManager menuManager = GetComponent<MenuManager>();
-
-        gameManager.localPlayer = this; // manager knows which player belongs to local client
+       
 
        
-        string requestedName = SessionData.Instance.playerName;
-
-        if (string.IsNullOrWhiteSpace(requestedName))
-            requestedName = $"Player {OwnerClientId}";
-
-        if (IsServer)
-        {
-            transform.position = new Vector3(5, 0, 0f);
-        }
-
-        SetPlayerNameRpc(new FixedString64Bytes(requestedName));
-        RegisterSessionRpc(new FixedString64Bytes(gameManager.GetSessionID()));
     }
 
     public override void OnNetworkDespawn()
@@ -120,7 +100,38 @@ public class PlayerNetworkData : NetworkBehaviour
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
         Ammo.OnValueChanged -= OnIntValueChanged;
         isAlive.OnValueChanged -= OnAliveChanged;
-     //   respawnTime.OnValueChanged -= OnRespawnChanged;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+      
+    }
+    
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if(!IsOwner) return;
+
+        if (scene.name == "Game")
+        {
+            CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
+            cameraFollow.SetTarget(transform);
+
+            NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+            MenuManager menuManager = GetComponent<MenuManager>();
+            Debug.Log($"GameManager={gameManager}");
+            gameManager.localPlayer = this; // manager knows which player belongs to local client
+
+
+            string requestedName = SessionData.Instance.playerName;
+
+            if (string.IsNullOrWhiteSpace(requestedName))
+                requestedName = $"Player {OwnerClientId}";
+
+            if (IsServer)
+            {
+                transform.position = new Vector3(5, 0, 0f);
+            }
+
+            SetPlayerNameRpc(new FixedString64Bytes(requestedName));
+            RegisterSessionRpc(new FixedString64Bytes(gameManager.GetSessionID()));
+        }
     }
 
     public void SetPlaying()
@@ -265,7 +276,7 @@ public class PlayerNetworkData : NetworkBehaviour
             gameManager.CheckAllPlayersReady();
         }
 
-        if (gameManager != null || gameManager.RoundStarted) return;
+        if (gameManager == null || gameManager.RoundStarted) return;
 
       
          
@@ -316,6 +327,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         UpdateServerPlayerRecord();
     }
+
     [Rpc(SendTo.Server)]
     public void SetFacingAngleRPC(float angle)
     {

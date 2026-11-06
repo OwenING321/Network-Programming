@@ -12,7 +12,10 @@ EditorBuildSettings:
     path: Assets/Scenes/Lobby.unity
     guid: 192504479dfa0214195045998c4041bd
   - enabled: 1
-    path: Assets/Scenes/Game.unity
+    path: Assets/Scenes/GrassMap.unity
     guid: 6b0e4cbb6f8a96843a581566850aecc3
+  - enabled: 1
+    path: Assets/Scenes/GrassMap 2.unity
+    guid: 99cdc15e884fac34e841ca48ab74d2ef
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

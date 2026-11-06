@@ -10,27 +10,36 @@ using UnityEngine;
 using static UnityEngine.LowLevelPhysics2D.PhysicsLayers;
 using UnityEngine.SceneManagement;
 using JetBrains.Annotations;
+using UnityEngine.UIElements;
 
 public class LobbyManager : NetworkBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    enum LobbyState {  CHECKINGFORPLAYERS, STARTINGGAME,  GAMEINPROGRESS }
+    enum LobbyState {  EMPTY, CHECKINGFORPLAYERS, PICKINGMAP, STARTINGGAME,  GAMEINPROGRESS }
     private LobbyState lobbyState;
    [SerializeField] private TMP_Text[] playerInfoText;
 
     public NetworkList<LobbyPlayerData> players;
     private bool isStarting = false;
 
+    [SerializeField] private TMP_Text lobbyWaitingForPlayers;
+
+    [SerializeField] private Canvas mapPick;
+
+    private int MapOneVoteCounter = 0;
+    private int MapTwoVoteCounter = 0;
 
     private void Awake()
     {
+       
+
         players = new NetworkList<LobbyPlayerData>();
-        SwitchLobbyState(LobbyState.CHECKINGFORPLAYERS);
+       
     }
 
     public override void OnNetworkSpawn()
     {
-      
+      if(IsServer) SwitchLobbyState(LobbyState.EMPTY);
 
         players.OnListChanged += OnPlayersChanged;
 
@@ -75,7 +84,7 @@ public class LobbyManager : NetworkBehaviour
 
         if (!IsServer) return;
 
-        players.Add(new LobbyPlayerData(SessionData.Instance.playerName, false, clientId));
+        players.Add(new LobbyPlayerData(SessionData.Instance.playerName, false, clientId, false, MapVote.NONE));
 
        
         UpdatePlayerLobbyUI();
@@ -83,7 +92,7 @@ public class LobbyManager : NetworkBehaviour
 
     private void OnClientDisconnect(ulong clientId)
     {
-        NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnect;
+       
     }
 
     private void UpdatePlayerLobbyUI()
@@ -138,7 +147,6 @@ public class LobbyManager : NetworkBehaviour
             if (playerData.clientId == senderClientId)
             {
                
-
                 playerData.isReady = !playerData.isReady; //toggle ready status
 
                 players[i] = playerData;
@@ -149,8 +157,8 @@ public class LobbyManager : NetworkBehaviour
         }
     }
 
- 
   
+
     // Update is called once per frame
     void Update()
     {
@@ -175,11 +183,23 @@ public class LobbyManager : NetworkBehaviour
 
         if (isStarting) return;
 
-        if (PlayerChecker()) {
-        
-            SwitchLobbyState(LobbyState.STARTINGGAME);
+       
+
+        if (lobbyState == LobbyState.PICKINGMAP)
+        {
+            if (EveryoneHasVoted()) //if everyone has picked a map, start game
+            {
+                Debug.Log("Startin Game");
+                SwitchLobbyState(LobbyState.STARTINGGAME);
+            }
         }
-        
+
+        if (PlayerChecker())
+        {
+            Debug.Log("Startin to pick a map");
+            SwitchLobbyState(LobbyState.PICKINGMAP);
+        }
+
     }
 
     private bool PlayerChecker()
@@ -197,29 +217,118 @@ public class LobbyManager : NetworkBehaviour
     }
     private void SwitchLobbyState(LobbyState state)
     {
-       lobbyState = state;
+        if (lobbyState == state)
+            return;
+
+        lobbyState = state;
 
         switch (state)
         {
-            case LobbyState.CHECKINGFORPLAYERS:
-                //just chilling
+            case LobbyState.EMPTY:
+
+                
+               SetEmptyLobbyUIRpc();
+
                 break;
+               
+
+            case LobbyState.PICKINGMAP:
+
+                
+                SendMapVoteRPC();
+
+                break;
+
 
             case LobbyState.STARTINGGAME:
 
                 if (IsServer)
                 {
-                    string gameScene = "Game";
+                    string gameScene = " ";
+
+                    if (MapOneVoteCounter >= MapTwoVoteCounter) //if tie or win, defualt map
+                    {
+                        gameScene = "GrassMap";
+
+                    }
+                    if (MapOneVoteCounter < MapTwoVoteCounter)
+                    {
+                        gameScene = "GrassMap 2";
+                    }
 
                     NetworkManager.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
 
+                    
                 }
-                break;
+          break;
         }
     }
+ 
+
+    [Rpc(SendTo.Everyone)]
+    private void SetEmptyLobbyUIRpc()
+    {
+        lobbyWaitingForPlayers.gameObject.SetActive(players.Count >= 1); //text to show waiting for players
+        mapPick.gameObject.SetActive(false);
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void SendMapVoteRPC()
+    {
+        mapPick.gameObject.SetActive(true);
+    }
+
+    public void VoteMap1() //Connected to Map1 button
+    {
+        VoteMapRPC(MapVote.MAP1); 
+    }
+
+    public void VoteMap2() //Connected to Map2 button
+    {
+        VoteMapRPC(MapVote.MAP2);
+    }
+
+    [Rpc(SendTo.Server)]
+
+    private void VoteMapRPC(MapVote mapVote, RpcParams rpcParams = default)
+    {
+
+        ulong senderClientId = rpcParams.Receive.SenderClientId; //Get the Senders info
+
+        for (int i = 0; i < players.Count; i++) //take everyones vote
+        {
+            LobbyPlayerData player = players[i];
+
+            if (player.clientId != senderClientId) continue; //Get player who voted
+
+            if (player.hasVoted) return;
+
+            player.hasVoted = true;
+            player.vote = mapVote; //vote = whatever button they pressed
+
+            players[i] = player; //refresh player data
+
+            if (mapVote == MapVote.MAP1) MapOneVoteCounter++;
+            Debug.Log("Map 1 Votes: " + MapOneVoteCounter);
+            if (mapVote == MapVote.MAP2) MapTwoVoteCounter++;
+            Debug.Log("Map 2 Votes: " + MapTwoVoteCounter);
+            break;
+
+        }
 
 
+    }
 
+    private bool EveryoneHasVoted()
+    {
+        if (players.Count == 0) return false;
+
+        foreach (var player in players)
+        {
+            if (!player.hasVoted) return false;
+        }
+        return true;
+    }
 }
 
 

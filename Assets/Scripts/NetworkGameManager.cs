@@ -1,10 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using Unity.Netcode; 
 using UnityEngine; 
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class NetworkGameManager : MonoBehaviour
 {
@@ -280,10 +281,12 @@ public class NetworkGameManager : MonoBehaviour
 
     }
 
+
+
     //public void IsReady()
     //{
     //    localPlayer.setReadyRpc(!localPlayer.isReady.Value);
     //    showUI();
     //}
-   
+
 }

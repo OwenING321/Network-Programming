@@ -25,8 +25,7 @@ public class MenuManager : NetworkBehaviour
             sceneName = "Lobby";
             NetworkManager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
         }
-        
-
+ 
      
     }
     public void JoinLobby() //Player POV
@@ -36,8 +35,6 @@ public class MenuManager : NetworkBehaviour
 
         SessionData.Instance.playerName = playerNameInput.text;
 
-       
-
         NetworkManager.Singleton.StartClient(); //start client
 
         
@@ -46,6 +43,7 @@ public class MenuManager : NetworkBehaviour
         //if game is running, load ("GameScene") as spectator (STATE)
     }
 
-
    
+
+
 }
