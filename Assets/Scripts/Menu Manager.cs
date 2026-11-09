@@ -13,7 +13,8 @@ public class MenuManager : NetworkBehaviour
 
     private void Awake()
     {
-      
+        if(IsServer) Destroy(playerNameInput);
+
     }
 
     public void StartServer() //server POV
@@ -37,9 +38,7 @@ public class MenuManager : NetworkBehaviour
 
         NetworkManager.Singleton.StartClient(); //start client
 
-        
      
-   
         //if game is running, load ("GameScene") as spectator (STATE)
     }
 

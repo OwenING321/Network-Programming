@@ -17,7 +17,8 @@ public class LobbyManager : NetworkBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     enum LobbyState {  EMPTY, CHECKINGFORPLAYERS, PICKINGMAP, STARTINGGAME,  GAMEINPROGRESS }
     private LobbyState lobbyState;
-   [SerializeField] private TMP_Text[] playerInfoText;
+    [SerializeField] private TMP_Text[] playerInfoText;
+    [SerializeField] private GameObject disconnectButton;
 
     public NetworkList<LobbyPlayerData> players;
     private bool isStarting = false;
@@ -29,25 +30,35 @@ public class LobbyManager : NetworkBehaviour
     private int MapOneVoteCounter = 0;
     private int MapTwoVoteCounter = 0;
 
+    private bool playerCountChecked = false;
+    private bool hasSentName = false;
+
     private void Awake()
     {
-       
-
         players = new NetworkList<LobbyPlayerData>();
        
     }
 
     public override void OnNetworkSpawn()
     {
-      if(IsServer) SwitchLobbyState(LobbyState.EMPTY);
+        
+
+        disconnectButton.gameObject.SetActive(!IsServer); //only show to clients
+     
+        lobbyWaitingForPlayers.gameObject.SetActive(true);
+        mapPick.gameObject.SetActive(false);
+
+        if (IsServer) SwitchLobbyState(LobbyState.EMPTY);
 
         players.OnListChanged += OnPlayersChanged;
 
         if (IsClient && SessionData.Instance != null)
         {
+            Debug.Log("Submitting Name From Client");
+
             SubmitNameRPC(new FixedString64Bytes(SessionData.Instance.playerName));
         }
-       
+
     }
 
     public override void OnNetworkDespawn()
@@ -81,19 +92,38 @@ public class LobbyManager : NetworkBehaviour
  
     private void OnClientConnected(ulong clientId)
     {
-
         if (!IsServer) return;
+        
+        players.Add(new LobbyPlayerData($"Player {clientId}", false, clientId, false)); //create player data
 
-        players.Add(new LobbyPlayerData(SessionData.Instance.playerName, false, clientId, false, MapVote.NONE));
-
-       
         UpdatePlayerLobbyUI();
     }
 
     private void OnClientDisconnect(ulong clientId)
     {
-       
+        if (!IsServer) return;
+
+        int i = FindPlayerIndex(clientId);
+
+        if (i == -1) return; //if player not found return
+
+        players.Remove(players[i]); //remove player from that index
+        
+        UpdatePlayerLobbyUI();
     }
+
+    public int FindPlayerIndex(ulong clientId) //Get the player index
+    {
+        for (int i = 0; i < players.Count; i++)
+        {
+            if (players[i].clientId == clientId)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+  
 
     private void UpdatePlayerLobbyUI()
     {
@@ -117,51 +147,50 @@ public class LobbyManager : NetworkBehaviour
     [Rpc(SendTo.Server)]
     public void SubmitNameRPC(FixedString64Bytes newName, RpcParams rpcParams = default) //RPCparams to submit name to server
     {
+        
         ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
 
-        for (int i = 0; i < players.Count; i++) //loop through players
-        {  
-        
-            LobbyPlayerData playerData = players[i]; 
+        Debug.Log($"SubmitNameRPC called. IsServer={IsServer} IsClient={IsClient}");
+        Debug.Log($"SenderClientId={senderClientId}");
 
-            if(playerData.clientId == senderClientId) 
-            {
-                playerData.name = newName; //set name
-                players[i] = playerData; //change own copy of struct to new copy
-                break;
-            }
-        
-        }
+        int i = FindPlayerIndex(senderClientId);
+
+        if (i == -1) return; //if not found senderClientId return
+
+         LobbyPlayerData playerData = players[i];
+
+         Debug.Log("Changing Names in if statement");
+         playerData.name = newName; //set name
+         players[i] = playerData; //change own copy of struct to new copy
+         hasSentName = true;
+  
     }
 
     [Rpc(SendTo.Server)]
     public void ToggleReadyRPC(RpcParams rpcParams = default)
     {
+
         ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
 
-       
-        for (int i = 0; i < players.Count; i++)
-        {
-            LobbyPlayerData playerData = players[i];
+        int i = FindPlayerIndex(senderClientId);
 
-            if (playerData.clientId == senderClientId)
-            {
-               
-                playerData.isReady = !playerData.isReady; //toggle ready status
+        if (i == -1) return; //if not found senderClientId return
 
-                players[i] = playerData;
+        LobbyPlayerData playerData = players[i];
 
-                break;
-            }
+        playerData.isReady = !playerData.isReady; //toggle ready status
 
-        }
+        players[i] = playerData;
+
     }
-
-  
 
     // Update is called once per frame
     void Update()
     {
+        if (!hasSentName) //on client connect wasnt working cause the name was being submitted to early
+        {
+            SubmitNameRPC(SessionData.Instance.playerName);
+        }
 
         LobbyController();
 
@@ -174,6 +203,10 @@ public class LobbyManager : NetworkBehaviour
         {
             ToggleReadyRPC();
         }
+        if (Input.GetKeyDown(KeyCode.O))
+        {
+            SubmitNameRPC(SessionData.Instance.playerName);
+        }
 
     }
 
@@ -183,6 +216,10 @@ public class LobbyManager : NetworkBehaviour
 
         if (isStarting) return;
 
+       if(players.Count > 1 && lobbyState == LobbyState.EMPTY && playerCountChecked == false)
+        {
+            NoLongerWaitingRPC();
+        }
        
 
         if (lobbyState == LobbyState.PICKINGMAP)
@@ -204,7 +241,7 @@ public class LobbyManager : NetworkBehaviour
 
     private bool PlayerChecker()
     {
-        if (players.Count == 0) return false;
+        if (players.Count <= 1) return false;
 
         foreach (var player in players)
         {
@@ -268,7 +305,8 @@ public class LobbyManager : NetworkBehaviour
     [Rpc(SendTo.Everyone)]
     private void SetEmptyLobbyUIRpc()
     {
-        lobbyWaitingForPlayers.gameObject.SetActive(players.Count >= 1); //text to show waiting for players
+        Debug.Log("Setting Empty Lobby UI");
+        lobbyWaitingForPlayers.gameObject.SetActive(true); //text to show waiting for players
         mapPick.gameObject.SetActive(false);
     }
 
@@ -278,6 +316,15 @@ public class LobbyManager : NetworkBehaviour
         mapPick.gameObject.SetActive(true);
     }
 
+    [Rpc(SendTo.Everyone)]
+
+    private void NoLongerWaitingRPC()
+    {
+        lobbyWaitingForPlayers.gameObject.SetActive(false);
+        playerCountChecked = true;
+    }
+
+ 
     public void VoteMap1() //Connected to Map1 button
     {
         VoteMapRPC(MapVote.MAP1); 
@@ -288,6 +335,18 @@ public class LobbyManager : NetworkBehaviour
         VoteMapRPC(MapVote.MAP2);
     }
 
+   
+    public void Disconnect()
+    {
+        if (IsServer) return;
+
+        if(NetworkManager.Singleton.IsClient)
+        {
+            NetworkManager.Singleton.Shutdown();
+        }
+        SceneManager.LoadScene("Main Menu");
+    }
+
     [Rpc(SendTo.Server)]
 
     private void VoteMapRPC(MapVote mapVote, RpcParams rpcParams = default)
@@ -295,28 +354,23 @@ public class LobbyManager : NetworkBehaviour
 
         ulong senderClientId = rpcParams.Receive.SenderClientId; //Get the Senders info
 
-        for (int i = 0; i < players.Count; i++) //take everyones vote
-        {
-            LobbyPlayerData player = players[i];
+        int i = FindPlayerIndex(senderClientId);
 
-            if (player.clientId != senderClientId) continue; //Get player who voted
+         if (i == -1) return;
+                   
+         LobbyPlayerData player = players[i];
 
-            if (player.hasVoted) return;
+         if (player.hasVoted) return;
 
-            player.hasVoted = true;
-            player.vote = mapVote; //vote = whatever button they pressed
+         player.hasVoted = true;
+         player.vote = mapVote; //vote = whatever button they pressed
 
-            players[i] = player; //refresh player data
+         players[i] = player; //refresh player data
 
-            if (mapVote == MapVote.MAP1) MapOneVoteCounter++;
-            Debug.Log("Map 1 Votes: " + MapOneVoteCounter);
-            if (mapVote == MapVote.MAP2) MapTwoVoteCounter++;
-            Debug.Log("Map 2 Votes: " + MapTwoVoteCounter);
-            break;
-
-        }
-
-
+         if (mapVote == MapVote.MAP1) MapOneVoteCounter++;
+           
+         if (mapVote == MapVote.MAP2) MapTwoVoteCounter++;
+         
     }
 
     private bool EveryoneHasVoted()

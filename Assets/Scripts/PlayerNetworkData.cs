@@ -38,10 +38,30 @@ public class PlayerNetworkData : NetworkBehaviour
     //[SerializeField] private SpriteRenderer ownerPlayer;
 
     [SerializeField] private GameObject localPlayerMarker;
+    private LobbyManager lobbyManager;
+    private bool hasRecievedName;
 
 
     private void Update()
     {
+        if(IsOwner && !hasRecievedName) //Tidy up later
+        {
+            string requestedName = SessionData.Instance.playerName;
+            NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+            MenuManager menuManager = GetComponent<MenuManager>();
+            lobbyManager = FindFirstObjectByType<LobbyManager>();
+
+            if (string.IsNullOrWhiteSpace(requestedName))
+            {
+                requestedName = SessionData.Instance != null ? SessionData.Instance.playerName : $"Player {OwnerClientId}"; //name or player id
+            }
+            Debug.Log("requested name " + requestedName);
+            SetPlayerNameRpc(new FixedString64Bytes(requestedName));
+            RegisterSessionRpc(new FixedString64Bytes(gameManager.GetSessionID()));
+
+            hasRecievedName = true;
+        }
+
         if (!isAlive.Value)
         {
             UpdateRespawnDisplay();
@@ -65,12 +85,12 @@ public class PlayerNetworkData : NetworkBehaviour
     public override void OnNetworkSpawn() //when the connection is made
     {
 
-        Debug.Log(
-        $"PLAYER SPAWNED | IsOwner={IsOwner} | OwnerClientId={OwnerClientId}");
+        hasRecievedName = false;
 
         if (localPlayerMarker != null)
             localPlayerMarker.SetActive(IsOwner); //add colour change aswell
 
+        SceneManager.sceneLoaded += OnSceneLoaded;
         facingAngle.OnValueChanged += OnFacingAngleChanged;
         PlayerName.OnValueChanged += OnNameChanged;
         isReady.OnValueChanged += OnBoolValueChanged;
@@ -79,19 +99,18 @@ public class PlayerNetworkData : NetworkBehaviour
         Score.OnValueChanged += OnIntValueChanged;
         Ammo.OnValueChanged += OnIntValueChanged;
         isAlive.OnValueChanged += OnAliveChanged;
-        SceneManager.sceneLoaded += OnSceneLoaded;
+        
      
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
 
-       
 
-       
     }
 
     public override void OnNetworkDespawn()
     {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         PlayerName.OnValueChanged -= OnNameChanged;
         isReady.OnValueChanged -= OnBoolValueChanged;
         isPlaying.OnValueChanged -= OnPlayingValueChanged;
@@ -100,21 +119,29 @@ public class PlayerNetworkData : NetworkBehaviour
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
         Ammo.OnValueChanged -= OnIntValueChanged;
         isAlive.OnValueChanged -= OnAliveChanged;
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-      
+        
     }
     
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if(!IsOwner) return;
 
-        if (scene.name == "Game")
+        Debug.Log($"Unity sceneLoaded: {scene.name}, mode={mode}");
+
+        if (!IsOwner) return;
+
+        if (scene.name == "GrassMap" || scene.name == "GrassMap 2" || scene.name == "GrassMap 3" || scene.name == "Lobby")
         {
             CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
             cameraFollow.SetTarget(transform);
 
             NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
             MenuManager menuManager = GetComponent<MenuManager>();
+            lobbyManager = FindFirstObjectByType<LobbyManager>();
+
+
+            if (scene.name == "Lobby")
+                return; // The lobby name RPC already sets the lobby list name.
+
             Debug.Log($"GameManager={gameManager}");
             gameManager.localPlayer = this; // manager knows which player belongs to local client
 
@@ -122,7 +149,8 @@ public class PlayerNetworkData : NetworkBehaviour
             string requestedName = SessionData.Instance.playerName;
 
             if (string.IsNullOrWhiteSpace(requestedName))
-                requestedName = $"Player {OwnerClientId}";
+
+                requestedName = SessionData.Instance != null ? SessionData.Instance.playerName: $"Player {OwnerClientId}"; //name or player id
 
             if (IsServer)
             {
@@ -139,13 +167,27 @@ public class PlayerNetworkData : NetworkBehaviour
         if (!IsServer) return;
         isPlaying.Value = true;
     }
+
+    public void Disconnect()
+    {
+
+    }
     private void UpdateServerPlayerRecord()
     {
         if (!IsServer) return;
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
         if (gameManager != null) {
 
-            gameManager.UpdatePlayerRecord(OwnerClientId, PlayerName.Value.ToString(), Score.Value);        
+            int i = lobbyManager.FindPlayerIndex(OwnerClientId);
+
+            if (i == -1) return;
+
+            LobbyPlayerData player = lobbyManager.players[i];
+
+            player.name = PlayerName.Value;
+            player.score = Score.Value;
+
+            gameManager.UpdatePlayerRecord(player);        
         
         }
     }
@@ -262,13 +304,31 @@ public class PlayerNetworkData : NetworkBehaviour
             value = value.Substring(0, 16);
 
         PlayerName.Value = new FixedString64Bytes(value);
+
+        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
+        if (i == -1) return;
+
+        LobbyPlayerData player = lobbyManager.players[i];
+
+        player.name = new FixedString64Bytes(value);
+
+        lobbyManager.players[i] = player; //update player data
+
         UpdateServerPlayerRecord();
     }
 
     [Rpc(SendTo.Server)]
     private void toggleReadyRpc()
     {
-        isReady.Value = !isReady.Value;
+        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
+
+        if (i == -1) return;
+
+        LobbyPlayerData player = lobbyManager.players[i]; 
+
+        player.isReady = !player.isReady;
+        lobbyManager.players[i] = player; //update ready status
+
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
         if (gameManager != null)
         {
