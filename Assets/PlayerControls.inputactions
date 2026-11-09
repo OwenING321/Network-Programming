@@ -75,6 +75,26 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "SwitchToShotgunClass",
+                    "type": "Button",
+                    "id": "63ca8515-f192-4a64-b012-22dfa5d1eab3",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "SwitchToNinjaClass",
+                    "type": "Button",
+                    "id": "8de72538-6f1c-4cb3-82e7-59dd4dcc83f6",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -196,6 +216,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "SwitchToSniper",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ae55fe94-9669-4db5-902f-0d4a92d5eee7",
+                    "path": "<Keyboard>/j",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SwitchToShotgunClass",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "f8a10f6c-dec3-4368-a6e3-72454786f521",
+                    "path": "<Keyboard>/l",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SwitchToNinjaClass",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

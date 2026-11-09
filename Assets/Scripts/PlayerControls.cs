@@ -161,6 +161,26 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""SwitchToShotgunClass"",
+                    ""type"": ""Button"",
+                    ""id"": ""63ca8515-f192-4a64-b012-22dfa5d1eab3"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""SwitchToNinjaClass"",
+                    ""type"": ""Button"",
+                    ""id"": ""8de72538-6f1c-4cb3-82e7-59dd4dcc83f6"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -284,6 +304,28 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""action"": ""SwitchToSniper"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ae55fe94-9669-4db5-902f-0d4a92d5eee7"",
+                    ""path"": ""<Keyboard>/j"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SwitchToShotgunClass"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f8a10f6c-dec3-4368-a6e3-72454786f521"",
+                    ""path"": ""<Keyboard>/l"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SwitchToNinjaClass"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -299,6 +341,8 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_SwitchToPistol = m_Player.FindAction("SwitchToPistol", throwIfNotFound: true);
         m_Player_SwitchToShotgun = m_Player.FindAction("SwitchToShotgun", throwIfNotFound: true);
         m_Player_SwitchToSniper = m_Player.FindAction("SwitchToSniper", throwIfNotFound: true);
+        m_Player_SwitchToShotgunClass = m_Player.FindAction("SwitchToShotgunClass", throwIfNotFound: true);
+        m_Player_SwitchToNinjaClass = m_Player.FindAction("SwitchToNinjaClass", throwIfNotFound: true);
     }
 
     ~@PlayerControls()
@@ -386,6 +430,8 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_SwitchToPistol;
     private readonly InputAction m_Player_SwitchToShotgun;
     private readonly InputAction m_Player_SwitchToSniper;
+    private readonly InputAction m_Player_SwitchToShotgunClass;
+    private readonly InputAction m_Player_SwitchToNinjaClass;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -425,6 +471,14 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/SwitchToSniper".
         /// </summary>
         public InputAction @SwitchToSniper => m_Wrapper.m_Player_SwitchToSniper;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/SwitchToShotgunClass".
+        /// </summary>
+        public InputAction @SwitchToShotgunClass => m_Wrapper.m_Player_SwitchToShotgunClass;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/SwitchToNinjaClass".
+        /// </summary>
+        public InputAction @SwitchToNinjaClass => m_Wrapper.m_Player_SwitchToNinjaClass;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -472,6 +526,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @SwitchToSniper.started += instance.OnSwitchToSniper;
             @SwitchToSniper.performed += instance.OnSwitchToSniper;
             @SwitchToSniper.canceled += instance.OnSwitchToSniper;
+            @SwitchToShotgunClass.started += instance.OnSwitchToShotgunClass;
+            @SwitchToShotgunClass.performed += instance.OnSwitchToShotgunClass;
+            @SwitchToShotgunClass.canceled += instance.OnSwitchToShotgunClass;
+            @SwitchToNinjaClass.started += instance.OnSwitchToNinjaClass;
+            @SwitchToNinjaClass.performed += instance.OnSwitchToNinjaClass;
+            @SwitchToNinjaClass.canceled += instance.OnSwitchToNinjaClass;
         }
 
         /// <summary>
@@ -504,6 +564,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @SwitchToSniper.started -= instance.OnSwitchToSniper;
             @SwitchToSniper.performed -= instance.OnSwitchToSniper;
             @SwitchToSniper.canceled -= instance.OnSwitchToSniper;
+            @SwitchToShotgunClass.started -= instance.OnSwitchToShotgunClass;
+            @SwitchToShotgunClass.performed -= instance.OnSwitchToShotgunClass;
+            @SwitchToShotgunClass.canceled -= instance.OnSwitchToShotgunClass;
+            @SwitchToNinjaClass.started -= instance.OnSwitchToNinjaClass;
+            @SwitchToNinjaClass.performed -= instance.OnSwitchToNinjaClass;
+            @SwitchToNinjaClass.canceled -= instance.OnSwitchToNinjaClass;
         }
 
         /// <summary>
@@ -593,5 +659,19 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnSwitchToSniper(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "SwitchToShotgunClass" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnSwitchToShotgunClass(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "SwitchToNinjaClass" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnSwitchToNinjaClass(InputAction.CallbackContext context);
     }
 }
