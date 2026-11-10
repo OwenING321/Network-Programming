@@ -13,18 +13,22 @@ using JetBrains.Annotations;
 using UnityEngine.UIElements;
 using System.Runtime.CompilerServices;
 using System.Xml.Serialization;
+using System.Runtime.InteropServices;
 
 public class LobbyManager : NetworkBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    enum LobbyState {  EMPTY, CHECKINGFORPLAYERS, PICKINGMAP, STARTINGGAME,  GAMEINPROGRESS }
+    enum LobbyState { EMPTY, CHECKINGFORPLAYERS, PICKINGMAP, STARTINGGAME, GAMEINPROGRESS }
     private LobbyState lobbyState;
-    [SerializeField] private TMP_Text[] playerInfoText;
-    [SerializeField] private Transform[] iconSpawnPoints;
+
+
     [SerializeField] private GameObject disconnectButton;
-    [SerializeField] private SpriteRenderer[] playerSprites;
-    [SerializeField] private GameObject PlayerPrefab;
-    
+
+    [SerializeField] private Sprite[] availableSkins;
+    [SerializeField] private GameObject PlayerUIPillar;
+    [SerializeField] private Transform[] PlayerUISpawnPoint;
+
+    private List<GameObject> spawnedPillars = new List<GameObject>(); //keep track of spawned pillars
 
     public NetworkList<LobbyPlayerData> players;
     private bool isStarting = false;
@@ -49,7 +53,7 @@ public class LobbyManager : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         
-
+     
         disconnectButton.gameObject.SetActive(!IsServer); //only show to clients
      
         lobbyWaitingForPlayers.gameObject.SetActive(true);
@@ -66,11 +70,18 @@ public class LobbyManager : NetworkBehaviour
             SubmitNameRPC(new FixedString64Bytes(SessionData.Instance.playerName));
         }
 
-    }
+        if (IsServer) return;
+
+
+        
+
+
+        }
 
     public override void OnNetworkDespawn()
     {
         players.OnListChanged -= OnPlayersChanged;
+
     }
     private void OnEnable()
     {
@@ -128,33 +139,56 @@ public class LobbyManager : NetworkBehaviour
         }
         return -1;
     }
- 
+
     private void UpdatePlayerLobbyUI()
     {
-        if (playerInfoText == null) return;
-
-        if(playerSprites == null) return;
-
-        SpriteRenderer playerSprite = PlayerPrefab.GetComponent<SpriteRenderer>();
-        playerSprite = playerSprites[0]; //set playerSprite to defualt 
-
-
-        foreach (TMP_Text text in playerInfoText)
+        foreach (GameObject pillar in spawnedPillars) //Destroy Pillars
         {
-            text.text = " "; //clear text
+            Destroy(pillar);
         }
 
-        foreach (var spawnPos in iconSpawnPoints)
+        spawnedPillars.Clear();
+
+        //spawn a pillar for every player
+
+        for (int i = 0; i < players.Count && i < PlayerUISpawnPoint.Length; i++)
         {
-            Instantiate(PlayerPrefab, spawnPos.position, Quaternion.identity); //create player on spawn Point
-        }
+            Transform spawnPoint = PlayerUISpawnPoint[i]; //Get SpawnPoint
 
-        for (int i = 0; i < players.Count && i < playerInfoText.Length; i++) {
+            GameObject pillar = Instantiate(PlayerUIPillar, spawnPoint.position, spawnPoint.rotation, spawnPoint);
 
+            spawnedPillars.Add(pillar); //Add pillar to SpawnedPillar list
+
+
+            // Get components inside the pillars
+            TMP_Text playerText = pillar.GetComponentInChildren<TMP_Text>(true);
+
+            SpriteRenderer playerSprite = pillar.GetComponentInChildren<SpriteRenderer>(true);
+
+            // Update player name and ready status
             string readyStatus = players[i].isReady ? "READY" : "NOT READY";
 
-            playerInfoText[i].text = $"{players[i].name} - {readyStatus}";
+            playerText.text = $"{players[i].name} - {readyStatus}";
 
+            playerSprite.sprite = availableSkins[players[i].currentSkinIndex];
+
+            ulong clientId = players[i].clientId; //get playerID
+
+            if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client))
+            {
+                if (client.PlayerObject != null)
+                {
+                    SpriteRenderer playerVisual = client.PlayerObject.GetComponentInChildren<SpriteRenderer>(); //find sprite renderer
+
+                    if (playerVisual == null) return;
+
+                    playerVisual.sprite = availableSkins[players[i].currentSkinIndex]; //set tje sprite to the current selected one
+
+
+                }
+
+
+            }
         }
     }
 
@@ -198,17 +232,6 @@ public class LobbyManager : NetworkBehaviour
 
     }
 
-    public void ToggleSkinLeft()
-    {
-
-        ChangeSkinRPC(1);
-    }
-
-    public void ToggleSkinRight()
-    {
-        ChangeSkinRPC(-1);
-
-    }
 
     [Rpc(SendTo.Server)]
 
@@ -224,26 +247,18 @@ public class LobbyManager : NetworkBehaviour
 
         player.currentSkinIndex += direction;
 
-        if (player.currentSkinIndex >= playerSprites.Length)
+        if (player.currentSkinIndex >= availableSkins.Length)
         {
             player.currentSkinIndex = 0;
         }
-        if(player.currentSkinIndex < playerSprites.Length)
+        if(player.currentSkinIndex < 0)
         {
-            player.currentSkinIndex = playerSprites.Length - 1;
+            player.currentSkinIndex = availableSkins.Length - 1;
         }
         players[i] = player; //update data 
-
-        UpdateSkin(i);
     }
 
-    private void UpdateSkin(int i)
-    {
-        LobbyPlayerData player = players[i]; //set player to playerSprite
-
-        playerSprites[i].sprite = player.currentSkinIndex;
-
-    }
+ 
 
 
 
@@ -269,6 +284,15 @@ public class LobbyManager : NetworkBehaviour
         if (Input.GetKeyDown(KeyCode.O))
         {
             SubmitNameRPC(SessionData.Instance.playerName);
+        }
+        if (Input.GetKeyDown(KeyCode.J))
+        {
+            ChangeSkinRPC(-1);
+        }
+
+        if (Input.GetKeyDown(KeyCode.L))
+        {
+            ChangeSkinRPC(1);
         }
 
     }
