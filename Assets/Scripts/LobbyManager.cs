@@ -11,6 +11,8 @@ using static UnityEngine.LowLevelPhysics2D.PhysicsLayers;
 using UnityEngine.SceneManagement;
 using JetBrains.Annotations;
 using UnityEngine.UIElements;
+using System.Runtime.CompilerServices;
+using System.Xml.Serialization;
 
 public class LobbyManager : NetworkBehaviour
 {
@@ -18,7 +20,11 @@ public class LobbyManager : NetworkBehaviour
     enum LobbyState {  EMPTY, CHECKINGFORPLAYERS, PICKINGMAP, STARTINGGAME,  GAMEINPROGRESS }
     private LobbyState lobbyState;
     [SerializeField] private TMP_Text[] playerInfoText;
+    [SerializeField] private Transform[] iconSpawnPoints;
     [SerializeField] private GameObject disconnectButton;
+    [SerializeField] private SpriteRenderer[] playerSprites;
+    [SerializeField] private GameObject PlayerPrefab;
+    
 
     public NetworkList<LobbyPlayerData> players;
     private bool isStarting = false;
@@ -35,6 +41,7 @@ public class LobbyManager : NetworkBehaviour
 
     private void Awake()
     {
+    
         players = new NetworkList<LobbyPlayerData>();
        
     }
@@ -67,14 +74,12 @@ public class LobbyManager : NetworkBehaviour
     }
     private void OnEnable()
     {
-   
         if (NetworkManager.Singleton != null)
         {
            
             NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnect;
         }
-           
     }
 
     private void OnDisable()
@@ -123,16 +128,25 @@ public class LobbyManager : NetworkBehaviour
         }
         return -1;
     }
-  
-
+ 
     private void UpdatePlayerLobbyUI()
     {
         if (playerInfoText == null) return;
+
+        if(playerSprites == null) return;
+
+        SpriteRenderer playerSprite = PlayerPrefab.GetComponent<SpriteRenderer>();
+        playerSprite = playerSprites[0]; //set playerSprite to defualt 
 
 
         foreach (TMP_Text text in playerInfoText)
         {
             text.text = " "; //clear text
+        }
+
+        foreach (var spawnPos in iconSpawnPoints)
+        {
+            Instantiate(PlayerPrefab, spawnPos.position, Quaternion.identity); //create player on spawn Point
         }
 
         for (int i = 0; i < players.Count && i < playerInfoText.Length; i++) {
@@ -183,6 +197,55 @@ public class LobbyManager : NetworkBehaviour
         players[i] = playerData;
 
     }
+
+    public void ToggleSkinLeft()
+    {
+
+        ChangeSkinRPC(1);
+    }
+
+    public void ToggleSkinRight()
+    {
+        ChangeSkinRPC(-1);
+
+    }
+
+    [Rpc(SendTo.Server)]
+
+    private void ChangeSkinRPC(int direction, RpcParams rpcParams = default)
+    {
+        ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
+
+        int i = FindPlayerIndex(senderClientId);
+
+        if (i == -1) return;
+
+        LobbyPlayerData player = players[i];
+
+        player.currentSkinIndex += direction;
+
+        if (player.currentSkinIndex >= playerSprites.Length)
+        {
+            player.currentSkinIndex = 0;
+        }
+        if(player.currentSkinIndex < playerSprites.Length)
+        {
+            player.currentSkinIndex = playerSprites.Length - 1;
+        }
+        players[i] = player; //update data 
+
+        UpdateSkin(i);
+    }
+
+    private void UpdateSkin(int i)
+    {
+        LobbyPlayerData player = players[i]; //set player to playerSprite
+
+        playerSprites[i].sprite = player.currentSkinIndex;
+
+    }
+
+
 
     // Update is called once per frame
     void Update()

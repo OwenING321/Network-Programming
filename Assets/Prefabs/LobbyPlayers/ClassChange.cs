@@ -4,90 +4,95 @@ using Unity.Netcode;
 public class ClassChange : NetworkBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
+    [SerializeField] private SpriteRenderer[] playerSprites;
+    [SerializeField] private GameObject PlayerPrefab; 
+    [SerializeField] private Transform[] iconSpawnPoints;
+    private enum PlayerSkin {CHICKEN, BIRD, SMILES };
+    private NetworkVariable<PlayerSkin> currentSkin = new(PlayerSkin.CHICKEN);
+    private NetworkVariable<int> playerSprite;
 
-    [SerializeField] private GameObject shotGunIcon;
-    [SerializeField] private GameObject ninjaIcon;
-
-    private enum PlayerClass {SHOTGUN, SNIPER, NINJA };
-    private NetworkVariable<PlayerClass> currentClass = new(PlayerClass.SHOTGUN);
-
-    [SerializeField] private GameObject[] iconSpawnPoints;
+    private int playerSpriteIndex;
+  
 
     void Start()
     {
-        UpdateClassIcons(currentClass.Value);
+        initLobbySprites();
 
-
-        currentClass.OnValueChanged += OnClassChanged; //subscibe
+        playerSpriteIndex = 0;
+        SpriteRenderer sprite = PlayerPrefab.GetComponent<SpriteRenderer>();
+        currentSkin.OnValueChanged += OnClassChanged; //subscibe
     }
 
+    private void initLobbySprites()
+    {
+        foreach (var spawnPoint in iconSpawnPoints) {
+            var obj = Instantiate(PlayerPrefab, spawnPoint.position, Quaternion.identity);
+        }
+    }
     private void OnNetworkDestroy()
     {
-        currentClass.OnValueChanged -= OnClassChanged;
+        currentSkin.OnValueChanged -= OnClassChanged;
     }
 
     void Update()
     {
         if(!IsOwner) return;
 
-        ClassController();
     }
 
-    private void OnClassChanged(PlayerClass previous, PlayerClass current)
+    private void OnClassChanged(PlayerSkin previous, PlayerSkin current)
     {
-        UpdateClassIcons(current);
+       
     }
-    private void UpdateClassIcons(PlayerClass playerClass)
+
+    [Rpc(SendTo.Server)]
+    private void UpdateSprites(int index)
     {
-        shotGunIcon.SetActive(playerClass == PlayerClass.SHOTGUN);
-        ninjaIcon.SetActive(playerClass == PlayerClass.NINJA);
-    }
-
-    private void ClassController() {
-
-        if(Input.GetKeyDown(KeyCode.J))
-        {
-        //    ChangeClassRPC(1);
-        }
         
-        if(Input.GetKeyDown(KeyCode.L))
+    }
+
+    public void ToggleSkinLeft() {
+
+        ChangeClassRPC(1);
+    }
+
+    public void ToggleSkinRight()
+    {
+        ChangeClassRPC(-1);
+
+    }
+
+    [Rpc(SendTo.Server)]
+    private void ChangeClassRPC(int index)
+    {
+        for (int i = 0; i < classIcons.Length; i++)
         {
-        //    ChangeClassRPC(-1);
+            if (classIcons[i].activeInHierarchy)
+            {
+                i += index;
+
+                if (i >= classIcons.Length)
+                    i = 0;
+                ChangeClass((PlayerClass)i);
+                break;
+            }
         }
     }
 
- 
-  //  [Rpc(SendTo.Server)]
-    //private void ChangeClassRPC(int index)
-    //{
-    //    for(int i = 0; i < classIcons.Length; i++)
-    //    {
-    //        if(classIcons[i].activeInHierarchy)
-    //        {
-    //            i += index;
-
-    //            if(i >= classIcons.Length)
-    //                i = 0;
-    //            ChangeClass((PlayerClass)i);
-    //            break;
-    //        }
-    //    }
-    //}
-
-    private void ChangeClass(PlayerClass state) //rotate through classes on button press
+    private void ChangeClass(PlayerSkin state) //rotate through classes on button press
     {
-        currentClass.Value = state;
-        switch (currentClass.Value)
+        currentSkin.Value = state;
+        switch (currentSkin.Value)
         {
-            case PlayerClass.SHOTGUN:
+            case PlayerSkin.CHICKEN:
                  
                 break;
 
-            case PlayerClass.NINJA:
+            case PlayerSkin.BIRD:
                 Debug.Log("Ninja Class");
                 break;
 
-            case PlayerClass.SNIPER:
+            case PlayerSkin.SMILES:
                 Debug.Log("Sniper Class");
                 break;
         }

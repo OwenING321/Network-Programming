@@ -18,10 +18,11 @@ public enum MapVote
         public bool isReady;
         public bool hasVoted;
         public MapVote vote;
+    public int currentSkinIndex;
          public int score;
           public int kills;
           public int deaths;
-       // public int[] skin; 
+
 
     public FixedString64Bytes SessionID;
 
@@ -32,12 +33,13 @@ public enum MapVote
             this.isReady = ready;
             this.hasVoted = voted;
 
+        currentSkinIndex = 0;
         vote = MapVote.NONE;
         score = 0;
         kills = 0;
         deaths = 0;
         SessionID = "";
-       // skin = new int[4] { 0, 0, 0, 0 }; // Initialize the skin array with default values
+ 
 
 
 
@@ -53,7 +55,7 @@ public enum MapVote
              serializer.SerializeValue(ref kills);
              serializer.SerializeValue(ref deaths);
              serializer.SerializeValue(ref SessionID);
-           //  serializer.SerializeValue(ref skin);
+             serializer.SerializeValue(ref currentSkinIndex);
     }
 
     public bool Equals(LobbyPlayerData other) { 
@@ -62,7 +64,7 @@ public enum MapVote
             clientId == other.clientId && hasVoted == other.hasVoted &&
             vote == other.vote && score == other.score &&
             kills == other.kills && deaths == other.deaths &&
-            SessionID == other.SessionID;
+            SessionID == other.SessionID && currentSkinIndex == other.currentSkinIndex;
          }
 
 
