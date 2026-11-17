@@ -72,10 +72,6 @@ public class LobbyManager : NetworkBehaviour
 
         if (IsServer) return;
 
-
-        
-
-
         }
 
     public override void OnNetworkDespawn()
@@ -109,7 +105,7 @@ public class LobbyManager : NetworkBehaviour
     private void OnClientConnected(ulong clientId)
     {
         if (!IsServer) return;
-        
+
         players.Add(new LobbyPlayerData($"Player {clientId}", false, clientId, false)); //create player data
 
         UpdatePlayerLobbyUI();
@@ -122,6 +118,8 @@ public class LobbyManager : NetworkBehaviour
         int i = FindPlayerIndex(clientId);
 
         if (i == -1) return; //if player not found return
+
+        ReconnectManager.Instance.SavePlayerData(players[i]);
 
         players.Remove(players[i]); //remove player from that index
         
@@ -429,6 +427,8 @@ public class LobbyManager : NetworkBehaviour
 
         if(NetworkManager.Singleton.IsClient)
         {
+            
+
             NetworkManager.Singleton.Shutdown();
         }
         SceneManager.LoadScene("Main Menu");

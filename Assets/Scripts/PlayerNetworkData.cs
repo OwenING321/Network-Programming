@@ -3,6 +3,7 @@ using System.Xml.Serialization;
 using TMPro;
 using Unity.Collections;
 using Unity.Netcode;
+using UnityEditor.EventSystems;
 using UnityEditor.Networking.PlayerConnection;
 using UnityEditor.PackageManager;
 using UnityEngine;
@@ -57,7 +58,7 @@ public class PlayerNetworkData : NetworkBehaviour
             }
             Debug.Log("requested name " + requestedName);
             SetPlayerNameRpc(new FixedString64Bytes(requestedName));
-            RegisterSessionRpc(new FixedString64Bytes(gameManager.GetSessionID()));
+            RegisterSessionRpc(new FixedString64Bytes(SessionData.Instance.sessionId));
 
             hasRecievedName = true;
         }
@@ -157,8 +158,9 @@ public class PlayerNetworkData : NetworkBehaviour
                 transform.position = new Vector3(5, 0, 0f);
             }
 
-            SetPlayerNameRpc(new FixedString64Bytes(requestedName));
-            RegisterSessionRpc(new FixedString64Bytes(gameManager.GetSessionID()));
+   
+           // SetPlayerNameRpc(new FixedString64Bytes(requestedName));
+          //  RegisterSessionRpc(new FixedString64Bytes(SessionData.Instance.sessionId));
         }
     }
 
@@ -171,25 +173,6 @@ public class PlayerNetworkData : NetworkBehaviour
     public void Disconnect()
     {
 
-    }
-    private void UpdateServerPlayerRecord()
-    {
-        if (!IsServer) return;
-        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-        if (gameManager != null) {
-
-            int i = lobbyManager.FindPlayerIndex(OwnerClientId);
-
-            if (i == -1) return;
-
-            LobbyPlayerData player = lobbyManager.players[i];
-
-            player.name = PlayerName.Value;
-            player.score = Score.Value;
-
-            gameManager.UpdatePlayerRecord(player);        
-        
-        }
     }
 
     private void OnNameChanged(FixedString64Bytes previousValue,
@@ -314,7 +297,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         lobbyManager.players[i] = player; //update player data
 
-        UpdateServerPlayerRecord();
+      
     }
 
     [Rpc(SendTo.Server)]
@@ -345,9 +328,8 @@ public class PlayerNetworkData : NetworkBehaviour
     [Rpc(SendTo.Server)]
     private void RegisterSessionRpc(FixedString64Bytes sessionId)
     {
-        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-        if (gameManager == null) return;
-        gameManager.RegisterPlayerSession(OwnerClientId, sessionId.ToString());
+        if (ReconnectManager.Instance == null) return;
+        ReconnectManager.Instance.RegisterPlayerSession(OwnerClientId, sessionId.ToString()); //register player data
     }
     public bool TakeDamage(int damage)
     {
@@ -372,20 +354,46 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public void AddScore(int amount)
     {
+
+        Debug.Log(
+    $"IsServer: {IsServer} " +
+    $"OwnerClientId: {OwnerClientId}"
+);
         if (!IsServer)
             return;
 
-        Score.Value += amount;
-        UpdateServerPlayerRecord();
+        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
+        Debug.Log("WHO IS BRO " + i);
+        if (i == -1)
+            return;
+
+        LobbyPlayerData player = lobbyManager.players[i];
+
+        player.score += amount;
+
+        lobbyManager.players[i] = player;
+        Debug.Log("player score " + player.score);
+
+
     }
 
     public void RestoreScore(int amount)
     {
         if (!IsServer) return;
 
-        Score.Value = amount;
+        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
 
-        UpdateServerPlayerRecord();
+        if (i == -1)
+            return;
+
+        LobbyPlayerData player = lobbyManager.players[i];
+
+        player.score = amount;
+
+        lobbyManager.players[i] = player;
+        Debug.Log( "player score " + player.score);
+     
+      
     }
 
     [Rpc(SendTo.Server)]

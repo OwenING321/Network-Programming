@@ -1,3 +1,4 @@
+using NUnit.Framework;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -10,6 +11,13 @@ using UnityEngine.SceneManagement;
 
 public class NetworkGameManager : MonoBehaviour
 {
+    public enum gameState { GAMEINPROGRESS, MAPSELECTION }
+
+    private gameState state;
+
+    private int scoreToWin = 5;
+    private bool gameOver;
+
     [SerializeField] private TMP_InputField playerNameInput;
     [SerializeField] private GameObject StopUI;
     [SerializeField] private GameObject StartUI;
@@ -19,7 +27,7 @@ public class NetworkGameManager : MonoBehaviour
     public PlayerNetworkData localPlayer;
     private Dictionary<ulong, PlayerData> connectedPlayers = new Dictionary<ulong, PlayerData>();
     private Dictionary<ulong, PlayerData> disconnectedPlayers = new Dictionary<ulong, PlayerData>();
-    private Dictionary<FixedString64Bytes, LobbyPlayerData> savedSessions = new Dictionary<FixedString64Bytes, LobbyPlayerData>();
+
 
     private LobbyManager lobbyManager;
     private PlayerNetworkData playerNetwork;
@@ -31,27 +39,20 @@ public class NetworkGameManager : MonoBehaviour
 
     private bool roundStarted = false;
     public bool RoundStarted => roundStarted;
-    private string sessionID; 
+ 
     private void Start()
     {
         isSubscribed = false;
         lobbyManager = FindFirstObjectByType<LobbyManager>();
         playerNetwork = GetComponent<PlayerNetworkData>();
+    
 
         players = lobbyManager.players;
-
-        if (NetworkManager.Singleton.IsServer)
-        {
-            foreach(var player in players)
-            {
-                RegisterPlayerSession(player.clientId, player.SessionID.ToString()); //register lobby player data
-            }
-        }
     }
     
     private void Awake()
     {
-        sessionID = Guid.NewGuid().ToString();
+    
     }
     private void OnEnable()
     {
@@ -85,11 +86,12 @@ public class NetworkGameManager : MonoBehaviour
             }
         }
        
-
     }
 
     private void OnPlayerDisconnected(ulong clientId)
     {
+        Debug.Log("PLAYER DISCONNECTED");
+
         if (!NetworkManager.Singleton.IsServer) return;
 
         int i = lobbyManager.FindPlayerIndex(clientId);
@@ -98,7 +100,8 @@ public class NetworkGameManager : MonoBehaviour
 
         LobbyPlayerData player = players[i];
 
-        savedSessions[player.SessionID] = player;
+        ReconnectManager.Instance.SavePlayerData(player);
+        Debug.Log("Saving" + player.name);
     }
 
 
@@ -110,7 +113,8 @@ public class NetworkGameManager : MonoBehaviour
             isSubscribed = true;
         }
 
-
+     
+     
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && NetworkManager.Singleton != null && NetworkManager.Singleton.IsClient && !NetworkManager.Singleton.IsHost)
         {
             NetworkManager.Singleton.Shutdown(); //if escape was pressed and was the client
@@ -131,58 +135,7 @@ public class NetworkGameManager : MonoBehaviour
        
     }
 
-    public void UpdatePlayerRecord(LobbyPlayerData player)
-    {
-
-        if (!NetworkManager.Singleton.IsServer) return;
-
-        int i = lobbyManager.FindPlayerIndex(player.clientId); //for loop - finds the client index
-
-        if (i == -1) return; //if couldnt find the client, return
-       
-        players[i] = player; //update clients data
-            
-    }
-
-    public void RegisterPlayerSession(ulong clientId, string sessionId)
-    {
-        if (!NetworkManager.Singleton.IsServer) return;
-
-        int i = lobbyManager.FindPlayerIndex(clientId);
-
-        if (i == -1) return;
-
-        LobbyPlayerData player = players[i];
-
-        player.SessionID = sessionId;
-
-        if (savedSessions.TryGetValue(sessionId, out LobbyPlayerData savedPlayer))
-        {
-            player.name = savedPlayer.name;
-            player.score = savedPlayer.score;
-            player.kills = savedPlayer.kills;
-            player.deaths = savedPlayer.deaths;
-
-            players[i] = player; //save changes
-
-            UnityEngine.Debug.Log($"Found returning player: {player.name}, " +
-                 $"Saved Score: {player.score}");
-
-            if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client))
-            {
-                PlayerNetworkData networkData = client.PlayerObject?.GetComponent<PlayerNetworkData>();
-                if (networkData != null)
-                {
-                    networkData.RestoreScore(savedPlayer.score);
-                }
-            }
-        }
-        else
-        {
-            UnityEngine.Debug.Log($"New player session registered: {sessionId}");
-        }
-
-    }
+ 
 
     public void CheckAllPlayersReady()
     {
@@ -247,16 +200,6 @@ public class NetworkGameManager : MonoBehaviour
         SpawnEnemy();
     }
 
-
-    public string GetSessionID()
-    {
-        return sessionID;
-    }
-
-    public bool TryGetSavedSession(string sessionID, out LobbyPlayerData player)
-    {
-        return savedSessions.TryGetValue(sessionID, out player);
-    }
     private void showUI()
     {
         StartUI.SetActive(!isConnected);
@@ -264,14 +207,14 @@ public class NetworkGameManager : MonoBehaviour
     }
     public void StopConnection()
     {
-       
         if (NetworkManager.Singleton != null)
+        {
             NetworkManager.Singleton.Shutdown();
-        isConnected = false;
-         SceneManager.LoadScene("Main Menu");
-        showUI();
-       
+            isConnected = false;
+            SceneManager.LoadScene("Main Menu");
+            showUI();
 
+        }
     }
   
 
