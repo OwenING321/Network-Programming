@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Unity.Collections;
+using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Android;
 using UnityEngine.SocialPlatforms.Impl;
 
 public class ReconnectManager : MonoBehaviour
@@ -51,20 +53,11 @@ public class ReconnectManager : MonoBehaviour
         return savedSessions.TryGetValue(sessionId, out player);
     }
 
-    /// <summary>
-    /// Check if a session exists.
-    /// </summary>
-    public bool HasSavedSession(FixedString64Bytes sessionId)
-    {
-        return savedSessions.ContainsKey(sessionId);
-    }
 
 
-    /// <summary>
-    /// Called when a player first joins.
-    /// Determines whether they are a returning or new player.
-    /// </summary>
-    public void RegisterPlayerSession(ulong clientId, FixedString64Bytes sessionId)
+   
+    // Checks if they are a returning or new player
+    public void RegisterPlayerSession(ulong clientId, FixedString64Bytes sessionId, FixedString64Bytes requestedName)
     {
         LobbyManager lobbyManager = FindFirstObjectByType<LobbyManager>();
 
@@ -84,28 +77,49 @@ public class ReconnectManager : MonoBehaviour
             savedPlayer.clientId = clientId;
            
             lobbyManager.players[i] = savedPlayer;
+            SetNetworkPlayer(clientId, savedPlayer);
             savedSessions.Remove(sessionId);
         }
         else
         {
             Debug.Log("NO SAVED PLAYER FOUND");
             player.SessionID = sessionId;
+            player.name = GetPlayerName(requestedName, clientId);
+
             lobbyManager.players[i] = player; //else create new
+
+            SetNetworkPlayer(clientId, player);
         }
     }
 
-
-    /// <summary>
-    /// Restore an existing player's data.
-    /// </summary>
-    public LobbyPlayerData RestoreExistingPlayer(ulong clientId, FixedString64Bytes sessionId)
+    private void SetNetworkPlayer(ulong clientId, LobbyPlayerData player) //sets the lobby data to the network player data
     {
-        if (!savedSessions.TryGetValue(sessionId, out LobbyPlayerData player))
+        if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client))
         {
-            return default;
+            PlayerNetworkData networkPlayer = client.PlayerObject?.GetComponent<PlayerNetworkData>();
+
+            if(networkPlayer != null)
+            {
+                networkPlayer.PlayerName.Value = player.name;
+                networkPlayer.Score.Value = player.score;
+                networkPlayer.isReady.Value = player.isReady;
+                
+            }
         }
 
-        player.clientId = clientId;
-        return player;
     }
+
+    private FixedString64Bytes GetPlayerName(FixedString64Bytes name, ulong clientId)
+    {
+        string value = name.ToString().Trim();
+
+        if (string.IsNullOrEmpty(value))
+            value = $"Player {clientId}";
+
+        if (value.Length > 16)
+            value = value.Substring(0, 16);
+
+        return new FixedString64Bytes(value);
+    }
+
 }
