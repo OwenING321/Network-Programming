@@ -39,7 +39,10 @@ public class ReconnectManager : MonoBehaviour
   
     public void SavePlayerData(LobbyPlayerData player) //when player disconnects, save their sessionID
     {
-       Debug.Log( $"SCORE:{player.score} ");
+        Debug.Log(
+      $"Saving {player.name} " +
+      $"Score:{player.score}");
+
         savedSessions[player.SessionID] = player;
 
     }
@@ -73,7 +76,9 @@ public class ReconnectManager : MonoBehaviour
         if (savedSessions.TryGetValue(sessionId, out LobbyPlayerData savedPlayer)) //if is a returning player, restore saves
         {
             Debug.Log($"FOUND SAVED PLAYER: {savedPlayer.name}");
-            Debug.Log($"SCORE:{savedPlayer.score} ");
+
+            if (savedPlayer.name == "") savedPlayer.name = $"player {clientId}"; //most default ahh name
+
             savedPlayer.clientId = clientId;
            
             lobbyManager.players[i] = savedPlayer;

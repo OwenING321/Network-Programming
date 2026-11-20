@@ -196,8 +196,7 @@ public class LobbyManager : NetworkBehaviour
         
         ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
 
-        Debug.Log($"SubmitNameRPC called. IsServer={IsServer} IsClient={IsClient}");
-        Debug.Log($"SenderClientId={senderClientId}");
+   
 
         int i = FindPlayerIndex(senderClientId);
 
@@ -205,7 +204,7 @@ public class LobbyManager : NetworkBehaviour
 
          LobbyPlayerData playerData = players[i];
 
-         Debug.Log("Changing Names in if statement");
+     
          playerData.name = newName; //set name
          players[i] = playerData; //change own copy of struct to new copy
          hasSentName = true;

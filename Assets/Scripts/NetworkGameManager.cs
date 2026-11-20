@@ -112,9 +112,10 @@ public class NetworkGameManager : MonoBehaviour
             OnEnable();
             isSubscribed = true;
         }
+        if (leaderboardText == null)
+            return;
 
-     
-     
+
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && NetworkManager.Singleton != null && NetworkManager.Singleton.IsClient && !NetworkManager.Singleton.IsHost)
         {
             NetworkManager.Singleton.Shutdown(); //if escape was pressed and was the client
