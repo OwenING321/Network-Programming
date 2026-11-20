@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Unity.Collections;
+using Unity.Netcode;
+using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.SocialPlatforms.Impl;
 
@@ -42,70 +45,83 @@ public class ReconnectManager : MonoBehaviour
 
     }
 
-   
-    /// Called when a player reconnects.
-    /// Returns true if the session exists.
-
     public bool TryGetSavedSessions( FixedString64Bytes sessionId, out LobbyPlayerData player)
     {
         return savedSessions.TryGetValue(sessionId, out player);
     }
 
-    /// <summary>
-    /// Check if a session exists.
-    /// </summary>
-    public bool HasSavedSession(FixedString64Bytes sessionId)
-    {
-        return savedSessions.ContainsKey(sessionId);
-    }
 
-
-    /// <summary>
-    /// Called when a player first joins.
-    /// Determines whether they are a returning or new player.
-    /// </summary>
-    public void RegisterPlayerSession(ulong clientId, FixedString64Bytes sessionId)
+    // Checks if the joining player is returning or new, and transfer the player data in the lobby to the game
+    public void RegisterPlayerSession(ulong clientId, FixedString64Bytes sessionId, FixedString64Bytes requestedName)
     {
         LobbyManager lobbyManager = FindFirstObjectByType<LobbyManager>();
 
-        int i = lobbyManager.FindPlayerIndex(clientId); //find client
+        int i = lobbyManager.FindOrAddPlayerIndex(clientId); //find or create client
 
-        if (i == -1) return;
+        LobbyPlayerData lobbyPlayer = lobbyManager.players[i]; //player = player we are trying to register
 
-        LobbyPlayerData player = lobbyManager.players[i]; //player = player we are trying to register
-
-        Debug.Log($"Registering {sessionId}");
-        Debug.Log($"Dictionary Count: {savedSessions.Count}");
-
-        if (savedSessions.TryGetValue(sessionId, out LobbyPlayerData savedPlayer)) //if is a returning player, restore saves
+        if (TryGetSavedSessions(sessionId, out lobbyPlayer)) //if is a returning player, restore saves
         {
-            Debug.Log($"FOUND SAVED PLAYER: {savedPlayer.name}");
-            Debug.Log($"SCORE:{savedPlayer.score} ");
-            savedPlayer.clientId = clientId;
-           
-            lobbyManager.players[i] = savedPlayer;
+            Debug.Log($"FOUND SAVED PLAYER: {lobbyPlayer.name}");
+            Debug.Log($"SCORE:{lobbyPlayer.score} ");
+
+            lobbyPlayer.clientId = clientId;
+            lobbyManager.players[i] = lobbyPlayer; //lobby players data
+
+            Debug.Log(
+    $"Joined: {lobbyPlayer.name} " +
+    $"Ready:{lobbyPlayer.isReady} " +
+    $"Score:{lobbyPlayer.score} " +
+    $"Session:{lobbyPlayer.SessionID}");
+
+            SetNetworkPlayer(clientId, lobbyPlayer);
+
             savedSessions.Remove(sessionId);
         }
         else
         {
             Debug.Log("NO SAVED PLAYER FOUND");
-            player.SessionID = sessionId;
-            lobbyManager.players[i] = player; //else create new
+            lobbyPlayer.SessionID = sessionId;
+            lobbyPlayer.name = GetPlayerName(requestedName, clientId);
+
+            lobbyManager.players[i] = lobbyPlayer; //else create new
+
+            SetNetworkPlayer(clientId, lobbyPlayer); // set the lobby player data to the network player data
+
+
+
         }
     }
 
 
-    /// <summary>
-    /// Restore an existing player's data.
-    /// </summary>
-    public LobbyPlayerData RestoreExistingPlayer(ulong clientId, FixedString64Bytes sessionId)
+    private void SetNetworkPlayer(ulong clientId, LobbyPlayerData lobbyPlayer)
     {
-        if (!savedSessions.TryGetValue(sessionId, out LobbyPlayerData player))
+        if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client))
         {
-            return default;
-        }
+            PlayerNetworkData networkPlayer = client.PlayerObject?.GetComponent<PlayerNetworkData>(); //get network data
 
-        player.clientId = clientId;
-        return player;
+            if (networkPlayer != null)
+            {
+                networkPlayer.PlayerName.Value = lobbyPlayer.name;
+                networkPlayer.Score.Value = lobbyPlayer.score;
+                networkPlayer.isReady.Value = lobbyPlayer.isReady;
+
+                Debug.Log( $"lobby player variables: " + "NAME: "+ $"{lobbyPlayer.name} " +  "SCORE: " + $"{lobbyPlayer.score}");
+                Debug.Log($"NetworkVariables: " + "NAME: " + $"   {networkPlayer.PlayerName.Value} " + "SCORE: " +  $"{networkPlayer.Score.Value}");
+            }
+        }
+    }
+
+    private FixedString64Bytes GetPlayerName(FixedString64Bytes requestedName, ulong clientId)
+    {
+        string value = requestedName.ToString().Trim();
+
+        if (string.IsNullOrEmpty(value))
+            value = $"Player {clientId}";
+
+        if (value.Length > 16)
+            value = value.Substring(0, 16);
+
+        return new FixedString64Bytes(value);
     }
 }

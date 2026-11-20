@@ -63,13 +63,6 @@ public class LobbyManager : NetworkBehaviour
 
         players.OnListChanged += OnPlayersChanged;
 
-        if (IsClient && SessionData.Instance != null)
-        {
-            Debug.Log("Submitting Name From Client");
-
-            SubmitNameRPC(new FixedString64Bytes(SessionData.Instance.playerName));
-        }
-
         if (IsServer) return;
 
         }
@@ -105,9 +98,16 @@ public class LobbyManager : NetworkBehaviour
     private void OnClientConnected(ulong clientId)
     {
         if (!IsServer) return;
+        Debug.Log($"Adding player {clientId}");
+
+        if (FindPlayerIndex(clientId) != -1)
+            return;
 
         players.Add(new LobbyPlayerData($"Player {clientId}", false, clientId, false)); //create player data
 
+        int i = FindPlayerIndex(clientId);
+
+      Debug.Log( $"Stored player clientId = {players[i].clientId}");
         UpdatePlayerLobbyUI();
     }
 
@@ -128,14 +128,29 @@ public class LobbyManager : NetworkBehaviour
 
     public int FindPlayerIndex(ulong clientId) //Get the player index
     {
+        Debug.Log($"Looking for {clientId}");
+
         for (int i = 0; i < players.Count; i++)
         {
+            Debug.Log($"Player[{i}] = {players[i].clientId}");
+
             if (players[i].clientId == clientId)
             {
                 return i;
             }
         }
         return -1;
+    }
+
+    public int FindOrAddPlayerIndex(ulong clientId)
+    {
+        int index = FindPlayerIndex(clientId);
+
+        if (index != -1)
+            return index;
+
+        players.Add(new LobbyPlayerData($"Player {clientId}", false, clientId, false));
+        return players.Count - 1;
     }
 
     private void UpdatePlayerLobbyUI()
@@ -165,7 +180,7 @@ public class LobbyManager : NetworkBehaviour
 
             // Update player name and ready status
             string readyStatus = players[i].isReady ? "READY" : "NOT READY";
-
+             
             playerText.text = $"{players[i].name} - {readyStatus}";
 
             playerSprite.sprite = availableSkins[players[i].currentSkinIndex];
@@ -196,8 +211,8 @@ public class LobbyManager : NetworkBehaviour
         
         ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
 
-        Debug.Log($"SubmitNameRPC called. IsServer={IsServer} IsClient={IsClient}");
-        Debug.Log($"SenderClientId={senderClientId}");
+     //   Debug.Log($"SubmitNameRPC called. IsServer={IsServer} IsClient={IsClient}");
+       // Debug.Log($"SenderClientId={senderClientId}");
 
         int i = FindPlayerIndex(senderClientId);
 
@@ -205,30 +220,30 @@ public class LobbyManager : NetworkBehaviour
 
          LobbyPlayerData playerData = players[i];
 
-         Debug.Log("Changing Names in if statement");
+        // Debug.Log("Changing Names in if statement");
          playerData.name = newName; //set name
          players[i] = playerData; //change own copy of struct to new copy
          hasSentName = true;
   
     }
 
-    [Rpc(SendTo.Server)]
-    public void ToggleReadyRPC(RpcParams rpcParams = default)
-    {
+    //[Rpc(SendTo.Server)]
+    //public void ToggleReadyRPC(RpcParams rpcParams = default)
+    //{
 
-        ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
+    //    ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
 
-        int i = FindPlayerIndex(senderClientId);
+    //    int i = FindPlayerIndex(senderClientId);
 
-        if (i == -1) return; //if not found senderClientId return
+    //    if (i == -1) return; //if not found senderClientId return
 
-        LobbyPlayerData playerData = players[i];
+    //    LobbyPlayerData playerData = players[i];
 
-        playerData.isReady = !playerData.isReady; //toggle ready status
+    //    playerData.isReady = !playerData.isReady; //toggle ready status
 
-        players[i] = playerData;
+    //    players[i] = playerData;
 
-    }
+    //}
 
 
     [Rpc(SendTo.Server)]
@@ -263,11 +278,6 @@ public class LobbyManager : NetworkBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (!hasSentName) //on client connect wasnt working cause the name was being submitted to early
-        {
-            SubmitNameRPC(SessionData.Instance.playerName);
-        }
-
         LobbyController();
 
         if (Input.GetKeyDown(KeyCode.P))
@@ -275,10 +285,6 @@ public class LobbyManager : NetworkBehaviour
             Debug.Log($"Players Count: {players.Count}");
         }
 
-        if (Input.GetKeyDown(KeyCode.Space))
-        {
-            ToggleReadyRPC();
-        }
         if (Input.GetKeyDown(KeyCode.O))
         {
             SubmitNameRPC(SessionData.Instance.playerName);

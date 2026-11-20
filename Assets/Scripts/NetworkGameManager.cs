@@ -35,14 +35,11 @@ public class NetworkGameManager : MonoBehaviour
 
     [SerializeField] private float enemyRespawnDelay = 3f;
     private bool isConnected;
-    private bool isSubscribed = false;
-
     private bool roundStarted = false;
     public bool RoundStarted => roundStarted;
  
     private void Start()
     {
-        isSubscribed = false;
         lobbyManager = FindFirstObjectByType<LobbyManager>();
         playerNetwork = GetComponent<PlayerNetworkData>();
     
@@ -56,9 +53,9 @@ public class NetworkGameManager : MonoBehaviour
     }
     private void OnEnable()
     {
-        
+        if (NetworkManager.Singleton == null) return;
+
         NetworkManager.Singleton.OnClientConnectedCallback += OnPlayerConnected;
-        NetworkManager.Singleton.OnClientDisconnectCallback += OnPlayerDisconnected;
     }
 
     private void OnDisable()
@@ -66,13 +63,13 @@ public class NetworkGameManager : MonoBehaviour
         if (NetworkManager.Singleton == null) return;
         
         NetworkManager.Singleton.OnClientConnectedCallback -= OnPlayerConnected;
-        NetworkManager.Singleton.OnClientDisconnectCallback -= OnPlayerDisconnected;
     }
 
     private void OnPlayerConnected(ulong clientId)
     {
-        if (!NetworkManager.Singleton.IsServer) return;
-    
+
+        if (!NetworkManager.Singleton.IsServer) return; 
+
         if (RoundStarted)
         {
             if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
@@ -88,33 +85,8 @@ public class NetworkGameManager : MonoBehaviour
        
     }
 
-    private void OnPlayerDisconnected(ulong clientId)
-    {
-        Debug.Log("PLAYER DISCONNECTED");
-
-        if (!NetworkManager.Singleton.IsServer) return;
-
-        int i = lobbyManager.FindPlayerIndex(clientId);
-
-        if (i == -1) return;
-
-        LobbyPlayerData player = players[i];
-
-        ReconnectManager.Instance.SavePlayerData(player);
-        Debug.Log("Saving" + player.name);
-    }
-
-
     public void Update()
     {
-        if (NetworkManager.Singleton != null && !isSubscribed)
-        {
-            OnEnable();
-            isSubscribed = true;
-        }
-
-     
-     
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && NetworkManager.Singleton != null && NetworkManager.Singleton.IsClient && !NetworkManager.Singleton.IsHost)
         {
             NetworkManager.Singleton.Shutdown(); //if escape was pressed and was the client

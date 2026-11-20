@@ -57,8 +57,7 @@ public class PlayerNetworkData : NetworkBehaviour
                 requestedName = SessionData.Instance != null ? SessionData.Instance.playerName : $"Player {OwnerClientId}"; //name or player id
             }
             Debug.Log("requested name " + requestedName);
-            SetPlayerNameRpc(new FixedString64Bytes(requestedName));
-            RegisterSessionRpc(new FixedString64Bytes(SessionData.Instance.sessionId));
+            PlayerJoinRpc(new FixedString64Bytes(SessionData.Instance.sessionId), new FixedString64Bytes(requestedName));
 
             hasRecievedName = true;
         }
@@ -245,6 +244,8 @@ public class PlayerNetworkData : NetworkBehaviour
             $"{readyStatus}\n" +
             $"Ammo: {Ammo.Value}\n" +
             status;
+
+
     }
 
 
@@ -256,6 +257,35 @@ public class PlayerNetworkData : NetworkBehaviour
         }
     }
 
+    private LobbyPlayerData GetPlayer(ulong clientId)
+    {
+        if (lobbyManager == null)
+            lobbyManager = FindFirstObjectByType<LobbyManager>();
+
+        if (lobbyManager == null)
+            return default;
+
+        int i = lobbyManager.FindOrAddPlayerIndex(clientId);
+
+        Debug.Log($"GetPlayer -> Client:{clientId} Index:{i}");
+
+        return lobbyManager.players[i];
+    }
+
+    private void SetPlayer(LobbyPlayerData player)
+    {
+        if (lobbyManager == null)
+            lobbyManager = FindFirstObjectByType<LobbyManager>();
+
+        if (lobbyManager == null)
+            return;
+
+        int i = lobbyManager.FindPlayerIndex(player.clientId);
+
+        if (i == -1) return;
+
+        lobbyManager.players[i] = player;
+    }
     private void UpdateRespawnDisplay()
     {
         if (playerInfoText == null) return;
@@ -276,46 +306,55 @@ public class PlayerNetworkData : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    private void SetPlayerNameRpc(FixedString64Bytes newName)
+    private void SetPlayerNameRpc(FixedString64Bytes newName, RpcParams rpcParams = default)
     {
+        ulong clientId = rpcParams.Receive.SenderClientId;
         string value = newName.ToString().Trim();
 
         if (string.IsNullOrEmpty(value))
-            value = $"Player {OwnerClientId}";
+            value = $"Player {clientId}";
 
         if (value.Length > 16)
             value = value.Substring(0, 16);
 
-        PlayerName.Value = new FixedString64Bytes(value);
+        LobbyPlayerData player = GetPlayer(clientId);
 
-        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
-        if (i == -1) return;
-
-        LobbyPlayerData player = lobbyManager.players[i];
+        if (player.clientId != clientId)
+        {
+            Debug.LogWarning($"Could not find lobby player for client {clientId}.");
+            return;
+        }
 
         player.name = new FixedString64Bytes(value);
 
-        lobbyManager.players[i] = player; //update player data
+        SetPlayer(player); //refresh specific player data
 
+        PlayerName.Value = player.name;
       
     }
 
     [Rpc(SendTo.Server)]
-    private void toggleReadyRpc()
+    private void toggleReadyRpc(RpcParams rpcParams = default)
     {
-        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
+        ulong clientId = rpcParams.Receive.SenderClientId;
+        LobbyPlayerData player = GetPlayer(clientId);
 
-        if (i == -1) return;
-
-        LobbyPlayerData player = lobbyManager.players[i]; 
+        if (player.clientId != clientId)
+        {
+            Debug.LogWarning($"Could not find lobby player for client {clientId}.");
+            return;
+        }
 
         player.isReady = !player.isReady;
-        lobbyManager.players[i] = player; //update ready status
+
+        SetPlayer(player);
+
+        isReady.Value = player.isReady;
 
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
         if (gameManager != null)
         {
-            Debug.Log("fought");
+            Debug.Log(player + " ready status " + isReady.Value);
             gameManager.CheckAllPlayersReady();
         }
 
@@ -326,11 +365,12 @@ public class PlayerNetworkData : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    private void RegisterSessionRpc(FixedString64Bytes sessionId)
+    private void PlayerJoinRpc(FixedString64Bytes sessionId, FixedString64Bytes requestedName, RpcParams rpcParams = default)
     {
         if (ReconnectManager.Instance == null) return;
-        ReconnectManager.Instance.RegisterPlayerSession(OwnerClientId, sessionId.ToString()); //register player data
+        ReconnectManager.Instance.RegisterPlayerSession(rpcParams.Receive.SenderClientId, sessionId, requestedName); //register player data
     }
+
     public bool TakeDamage(int damage)
     {
         if (!IsServer)
@@ -355,23 +395,23 @@ public class PlayerNetworkData : NetworkBehaviour
     public void AddScore(int amount)
     {
 
-        Debug.Log(
-    $"IsServer: {IsServer} " +
-    $"OwnerClientId: {OwnerClientId}"
-);
+        Debug.Log(  $"IsServer: {IsServer} " +  $"OwnerClientId: {OwnerClientId}");
         if (!IsServer)
             return;
 
         int i = lobbyManager.FindPlayerIndex(OwnerClientId);
-        Debug.Log("WHO IS BRO " + i);
-        if (i == -1)
-            return;
+
+        if (i == -1) Debug.Log("CLIENTID AND OWNERIDS DONT MATCH");
 
         LobbyPlayerData player = lobbyManager.players[i];
 
         player.score += amount;
 
+        // SetPlayer(player); //refresh specific player data
         lobbyManager.players[i] = player;
+
+        Score.Value = player.score;
+
         Debug.Log("player score " + player.score);
 
 
@@ -383,14 +423,16 @@ public class PlayerNetworkData : NetworkBehaviour
 
         int i = lobbyManager.FindPlayerIndex(OwnerClientId);
 
-        if (i == -1)
-            return;
+  
+        if (i == -1) Debug.Log("CLIENTID AND OWNERIDS DONT MATCH");
 
         LobbyPlayerData player = lobbyManager.players[i];
-
         player.score = amount;
 
+        //  SetPlayer(player); //refresh specific player data
         lobbyManager.players[i] = player;
+        Score.Value = player.score;
+
         Debug.Log( "player score " + player.score);
      
       
