@@ -42,7 +42,6 @@ public class ReconnectManager : MonoBehaviour
         Debug.Log(
       $"Saving {player.name} " +
       $"Score:{player.score}");
-
         savedSessions[player.SessionID] = player;
 
     }
@@ -64,9 +63,7 @@ public class ReconnectManager : MonoBehaviour
     {
         LobbyManager lobbyManager = FindFirstObjectByType<LobbyManager>();
 
-        int i = lobbyManager.FindPlayerIndex(clientId); //find client
-
-        if (i == -1) return;
+        int i = lobbyManager.FindOrAddPlayerIndex(clientId); //find or create client
 
         LobbyPlayerData player = lobbyManager.players[i]; //player = player we are trying to register
 
@@ -77,12 +74,16 @@ public class ReconnectManager : MonoBehaviour
         {
             Debug.Log($"FOUND SAVED PLAYER: {savedPlayer.name}");
 
-            if (savedPlayer.name == "") savedPlayer.name = $"player {clientId}"; //most default ahh name
+            if (savedPlayer.name == "")
+                savedPlayer.name = GetPlayerName(requestedName, clientId);
 
             savedPlayer.clientId = clientId;
-           
+            player.name = savedPlayer.name;
             lobbyManager.players[i] = savedPlayer;
+
+            Debug.Log($"Lobby player after restore: '{lobbyManager.players[i].name}'");
             SetNetworkPlayer(clientId, savedPlayer);
+           // lobbyManager.UpdatePlayerLobbyUI();
             savedSessions.Remove(sessionId);
         }
         else
@@ -108,7 +109,7 @@ public class ReconnectManager : MonoBehaviour
                 networkPlayer.PlayerName.Value = player.name;
                 networkPlayer.Score.Value = player.score;
                 networkPlayer.isReady.Value = player.isReady;
-                
+          
             }
         }
 

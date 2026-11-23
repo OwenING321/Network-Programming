@@ -58,7 +58,6 @@ public class NetworkGameManager : MonoBehaviour
     {
         
         NetworkManager.Singleton.OnClientConnectedCallback += OnPlayerConnected;
-        NetworkManager.Singleton.OnClientDisconnectCallback += OnPlayerDisconnected;
     }
 
     private void OnDisable()
@@ -66,11 +65,12 @@ public class NetworkGameManager : MonoBehaviour
         if (NetworkManager.Singleton == null) return;
         
         NetworkManager.Singleton.OnClientConnectedCallback -= OnPlayerConnected;
-        NetworkManager.Singleton.OnClientDisconnectCallback -= OnPlayerDisconnected;
     }
 
     private void OnPlayerConnected(ulong clientId)
     {
+        Debug.Log("ahha this is ja[[eong");
+
         if (!NetworkManager.Singleton.IsServer) return;
     
         if (RoundStarted)
@@ -79,31 +79,15 @@ public class NetworkGameManager : MonoBehaviour
             {
                 if (client.PlayerObject != null) {
                 
-                    PlayerNetworkData networkData = client.PlayerObject.GetComponent<PlayerNetworkData>();
-                    if (networkData != null) networkData.SetPlaying(); //Restore playing when reconnecting
+                    PlayerNetworkData player = client.PlayerObject?.GetComponent<PlayerNetworkData>();
+
+                    if (player != null) player.SetPlaying(); //Restore playing when reconnecting
                     
                 }
             }
         }
        
     }
-
-    private void OnPlayerDisconnected(ulong clientId)
-    {
-        Debug.Log("PLAYER DISCONNECTED");
-
-        if (!NetworkManager.Singleton.IsServer) return;
-
-        int i = lobbyManager.FindPlayerIndex(clientId);
-
-        if (i == -1) return;
-
-        LobbyPlayerData player = players[i];
-
-        ReconnectManager.Instance.SavePlayerData(player);
-        Debug.Log("Saving" + player.name);
-    }
-
 
     public void Update()
     {
@@ -137,36 +121,37 @@ public class NetworkGameManager : MonoBehaviour
     }
 
  
+    //Lab out dated code -> 
 
-    public void CheckAllPlayersReady()
-    {
-        if (!NetworkManager.Singleton.IsServer || roundStarted) return;
-        if (NetworkManager.Singleton.ConnectedClients.Count < 2) return;
+    //public void CheckAllPlayersReady()
+    //{
+    //    if (!NetworkManager.Singleton.IsServer || roundStarted) return;
+    //    if (NetworkManager.Singleton.ConnectedClients.Count < 2) return;
 
-        foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
-        {
+    //    foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+    //    {
 
-            if (client.PlayerObject == null) return; // what does playerObject mean? if there are no players return? didnt we already check that? is this just extra safety? 
+    //        if (client.PlayerObject == null) return; 
 
-            PlayerNetworkData player = client.PlayerObject.GetComponent<PlayerNetworkData>();
+    //        PlayerNetworkData player = client.PlayerObject.GetComponent<PlayerNetworkData>();
 
-            if (player == null || !player.isReady.Value) return;
-        }
-        roundStarted = true;
+    //        if (player == null || !player.isReady.Value) return;
+    //    }
+    //    roundStarted = true;
 
-       
-        SpawnEnemy();
+    //    SpawnEnemy();
 
-        foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
-        {
-            if (client.PlayerObject == null) continue;
-            PlayerNetworkData player = client.PlayerObject.GetComponent<PlayerNetworkData>();
-            if (player != null) player.SetPlaying();
-        }
+    //    foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+    //    {
+    //        if (client.PlayerObject == null) continue;
+    //        PlayerNetworkData player = client.PlayerObject.GetComponent<PlayerNetworkData>();
 
-        UnityEngine.Debug.Log("All Players ready unc ");
+    //        if (player != null) player.SetPlaying();
+    //    }
 
-    }
+    //    UnityEngine.Debug.Log("All Players ready unc ");
+
+    //}
 
     private void SpawnEnemy()
     {

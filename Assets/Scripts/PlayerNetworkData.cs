@@ -9,10 +9,19 @@ using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using static PlayerNetworkData;
+using static UnityEngine.CullingGroup;
 
 public class PlayerNetworkData : NetworkBehaviour
 {
     [SerializeField] private TMP_Text playerInfoText;
+
+     private TMP_Text playerSpectatingText;
+    private PlayerNetworkData currentSpectatedPlayer;
+
+    public enum PlayerState { LOBBY, INGAME, MAPSELECTION, SPECTATOR }
+
+    public NetworkVariable<PlayerState> playerState = new(PlayerState.LOBBY);
 
     public NetworkVariable<FixedString64Bytes> PlayerName = new NetworkVariable<FixedString64Bytes>("Player"); // NetworkVariables keep the sync
 
@@ -42,10 +51,13 @@ public class PlayerNetworkData : NetworkBehaviour
     private LobbyManager lobbyManager;
     private bool hasRecievedName;
 
-
+    private void Start()
+    {
+        playerSpectatingText = GameObject.Find("SpectatorText")?.GetComponent<TMP_Text>();
+    }
     private void Update()
     {
-        if(IsOwner && !hasRecievedName) //Tidy up later
+        if(IsOwner && !hasRecievedName) 
         {
             string requestedName = SessionData.Instance.playerName;
             NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
@@ -56,8 +68,6 @@ public class PlayerNetworkData : NetworkBehaviour
             {
                 requestedName = SessionData.Instance != null ? SessionData.Instance.playerName : $"Player {OwnerClientId}"; //name or player id
             }
-            Debug.Log("requested name " + requestedName);
-            // SetPlayerNameRpc(new FixedString64Bytes(requestedName));
             PlayerJoinRpc(new FixedString64Bytes(SessionData.Instance.sessionId), new FixedString64Bytes(requestedName));
 
             hasRecievedName = true;
@@ -73,6 +83,11 @@ public class PlayerNetworkData : NetworkBehaviour
             toggleReadyRpc();
         }
 
+        if(IsOwner && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame)
+        {
+            ChangeStateRpc(PlayerState.SPECTATOR);
+        }
+
         if (!IsServer)
             return;
 
@@ -85,7 +100,6 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public override void OnNetworkSpawn() //when the connection is made
     {
-
         hasRecievedName = false;
 
         if (localPlayerMarker != null)
@@ -100,13 +114,11 @@ public class PlayerNetworkData : NetworkBehaviour
         Score.OnValueChanged += OnIntValueChanged;
         Ammo.OnValueChanged += OnIntValueChanged;
         isAlive.OnValueChanged += OnAliveChanged;
-        
-     
+        playerState.OnValueChanged += OnStateChanged;
+
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
-
-
     }
 
     public override void OnNetworkDespawn()
@@ -120,9 +132,61 @@ public class PlayerNetworkData : NetworkBehaviour
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
         Ammo.OnValueChanged -= OnIntValueChanged;
         isAlive.OnValueChanged -= OnAliveChanged;
-        
+        playerState.OnValueChanged -= OnStateChanged;
     }
+
+    [Rpc(SendTo.Server)]
+    private void ChangeStateRpc( PlayerState state)
+    {
+        playerState.Value = state;
+    }
+
     
+    private void SetCamera()
+    {
+       
+        CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
+
+        if (playerState.Value == PlayerState.INGAME)
+        {
+            cameraFollow.SetTarget(transform);
+        }
+        else
+        {
+           PlayerNetworkData target = FindNextSpectateTarget();
+            if (target == null) return; // if no player can be specated return
+
+            cameraFollow.SetTarget(target.transform);
+            currentSpectatedPlayer = target;
+        }
+       
+    }
+
+    private PlayerNetworkData FindNextSpectateTarget()
+    {
+
+        PlayerNetworkData[] players = FindObjectsByType<PlayerNetworkData>(FindObjectsSortMode.None);
+
+
+        foreach (PlayerNetworkData player in players)
+        {
+            if (player.playerState.Value == PlayerState.INGAME && player.isAlive.Value)
+            {
+                return player;
+    
+            }
+        }
+        return null;
+    }
+
+    private void MoveToSpectatorBox()
+    {
+        SpawnManager spawnManager = FindFirstObjectByType<SpawnManager>();
+
+        Transform spectatorPos = spawnManager.SpectatorSpawnPoint();
+
+        transform.position = spectatorPos.position;
+    }
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
 
@@ -130,10 +194,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (!IsOwner) return;
 
-        if (scene.name == "GrassMap" || scene.name == "GrassMap 2" || scene.name == "GrassMap 3" || scene.name == "Lobby")
-        {
-            CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
-            cameraFollow.SetTarget(transform);
+            SetCamera();
 
             NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
             MenuManager menuManager = GetComponent<MenuManager>();
@@ -143,7 +204,7 @@ public class PlayerNetworkData : NetworkBehaviour
             if (scene.name == "Lobby")
                 return; // The lobby name RPC already sets the lobby list name.
 
-            Debug.Log($"GameManager={gameManager}");
+         
             gameManager.localPlayer = this; // manager knows which player belongs to local client
 
 
@@ -151,17 +212,14 @@ public class PlayerNetworkData : NetworkBehaviour
 
             if (string.IsNullOrWhiteSpace(requestedName))
 
-                requestedName = SessionData.Instance != null ? SessionData.Instance.playerName: $"Player {OwnerClientId}"; //name or player id
+                requestedName = SessionData.Instance != null ? SessionData.Instance.playerName : $"Player {OwnerClientId}"; //name or player id
 
             if (IsServer)
             {
                 transform.position = new Vector3(5, 0, 0f);
             }
 
-   
-           // SetPlayerNameRpc(new FixedString64Bytes(requestedName));
-          //  RegisterSessionRpc(new FixedString64Bytes(SessionData.Instance.sessionId));
-        }
+        
     }
 
     public void SetPlaying()
@@ -195,6 +253,20 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
     }
 
+    private void OnStateChanged(PlayerState previousValue, PlayerState newValue)
+    {
+        UpdatePlayerDisplay();
+       
+        if(newValue == PlayerState.SPECTATOR)
+        {
+            MoveToSpectatorBox();
+            ShowSpectatorUI();
+        }
+        if(IsOwner)
+        {
+            SetCamera();
+        }
+    }
     private void OnAliveChanged(bool previousValue, bool newValue)
     {
         UpdatePlayerDisplay();
@@ -275,53 +347,50 @@ public class PlayerNetworkData : NetworkBehaviour
 
     }
 
- //   [Rpc(SendTo.Server)]
-    //private void SetPlayerNameRpc(FixedString64Bytes newName)
-    //{
-    //    string value = newName.ToString().Trim();
+    private void ShowSpectatorUI()
+    {
+        if (playerSpectatingText == null) return;
 
-    //    if (string.IsNullOrEmpty(value))
-    //        value = $"Player {OwnerClientId}";
+        if (playerState.Value != PlayerState.SPECTATOR)
+        {
+            playerSpectatingText.text = " ";
+        }
 
-    //    if (value.Length > 16)
-    //        value = value.Substring(0, 16);
+        playerSpectatingText.text = $"Spectating {currentSpectatedPlayer.PlayerName.Value}";
+    }
 
-    //    PlayerName.Value = new FixedString64Bytes(value);
-
-    //    int i = lobbyManager.FindPlayerIndex(OwnerClientId);
-    //    if (i == -1) return;
-
-    //    LobbyPlayerData player = lobbyManager.players[i];
-
-    //    player.name = new FixedString64Bytes(value);
-
-    //    lobbyManager.players[i] = player; //update player data
-
-      
-    //}
 
     [Rpc(SendTo.Server)]
-    private void toggleReadyRpc()
+    private void toggleReadyRpc(RpcParams rpcParams = default) 
     {
         if (lobbyManager == null)
         {
             lobbyManager = FindFirstObjectByType<LobbyManager>();
         }
 
-        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
+        if (lobbyManager == null)
+            return;
+
+        ulong clientId = rpcParams.Receive.SenderClientId; 
+
+        int i = lobbyManager.FindPlayerIndex(clientId); //find the player who triggered the rpc call
 
         if (i == -1) return;
 
-        LobbyPlayerData player = lobbyManager.players[i]; 
-
+        LobbyPlayerData player = lobbyManager.players[i];
+    
         player.isReady = !player.isReady;
+     
         lobbyManager.players[i] = player; //update ready status
-        isReady.Value = player.isReady;
+
+        isReady.Value = player.isReady; //sync ready status with UI ready status
+      
+  
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+
         if (gameManager != null)
         {
-            Debug.Log("fought");
-            gameManager.CheckAllPlayersReady();
+          //  gameManager.CheckAllPlayersReady();
         }
 
         if (gameManager == null || gameManager.RoundStarted) return;
@@ -360,22 +429,26 @@ public class PlayerNetworkData : NetworkBehaviour
     public void AddScore(int amount)
     {
         
-        if (!IsServer)
-            return;
-       
+        if (!IsServer) return;
+      
+
         if(lobbyManager == null)
         {
             lobbyManager = FindFirstObjectByType<LobbyManager>();
         }
-
+     
         int i = lobbyManager.FindPlayerIndex(OwnerClientId);
-       
+
+        Debug.Log($"Shooter OwnerClientId = {OwnerClientId}");
+
         if (i == -1)
             return;
 
         LobbyPlayerData player = lobbyManager.players[i];
 
         player.score += amount;
+
+        Debug.Log("add score" + player.score);
 
         lobbyManager.players[i] = player; //refresh data
 
@@ -443,5 +516,8 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         transform.position = pos; //player pos is set to a random spawnpoint
     }
-    
+
+  
+
+
 }

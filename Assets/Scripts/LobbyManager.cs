@@ -18,15 +18,17 @@ using System.Runtime.InteropServices;
 public class LobbyManager : NetworkBehaviour
 {
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    enum LobbyState { EMPTY, CHECKINGFORPLAYERS, PICKINGMAP, STARTINGGAME, GAMEINPROGRESS }
-    private LobbyState lobbyState;
+    public enum LobbyState { EMPTY, PICKINGMAP, STARTINGGAME, GAMEINPROGRESS }
+    public LobbyState lobbyState;
 
-
+    private LobbyManager Instance;
     [SerializeField] private GameObject disconnectButton;
 
     [SerializeField] private Sprite[] availableSkins;
     [SerializeField] private GameObject PlayerUIPillar;
     [SerializeField] private Transform[] PlayerUISpawnPoint;
+
+    
 
     private List<GameObject> spawnedPillars = new List<GameObject>(); //keep track of spawned pillars
 
@@ -39,15 +41,12 @@ public class LobbyManager : NetworkBehaviour
 
     private int MapOneVoteCounter = 0;
     private int MapTwoVoteCounter = 0;
-
     private bool playerCountChecked = false;
-    private bool hasSentName = false;
 
+  
     private void Awake()
     {
-    
         players = new NetworkList<LobbyPlayerData>();
-       
     }
 
     public override void OnNetworkSpawn()
@@ -62,13 +61,6 @@ public class LobbyManager : NetworkBehaviour
         if (IsServer) SwitchLobbyState(LobbyState.EMPTY);
 
         players.OnListChanged += OnPlayersChanged;
-
-        if (IsClient && SessionData.Instance != null)
-        {
-            Debug.Log("Submitting Name From Client");
-
-            SubmitNameRPC(new FixedString64Bytes(SessionData.Instance.playerName));
-        }
 
         if (IsServer) return;
 
@@ -103,12 +95,38 @@ public class LobbyManager : NetworkBehaviour
     }
  
     private void OnClientConnected(ulong clientId)
-    {
+    { 
         if (!IsServer) return;
 
-        players.Add(new LobbyPlayerData($"Player {clientId}", false, clientId, false)); //create player data
+        FindOrAddPlayerIndex(clientId); //create or find player
+
+        CheckPlayerState(clientId);
 
         UpdatePlayerLobbyUI();
+    }
+
+    private void CheckPlayerState(ulong clientId)
+    {
+            if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
+            {
+            if (client.PlayerObject != null)
+            {
+                PlayerNetworkData player = client.PlayerObject?.GetComponent<PlayerNetworkData>();
+
+                if (player != null)
+                {
+                    if (lobbyState == LobbyState.GAMEINPROGRESS || lobbyState == LobbyState.STARTINGGAME)
+                    {
+                        player.playerState.Value = PlayerNetworkData.PlayerState.SPECTATOR; //make him a spectator if the game is in progres
+                    }
+                    else
+                    {
+                        player.playerState.Value = PlayerNetworkData.PlayerState.INGAME; //Let him play
+                    }
+
+                }
+            }
+        }
     }
 
     private void OnClientDisconnect(ulong clientId)
@@ -138,7 +156,25 @@ public class LobbyManager : NetworkBehaviour
         return -1;
     }
 
-    private void UpdatePlayerLobbyUI()
+    public int FindOrAddPlayerIndex(ulong clientId)
+    {
+        int index = FindPlayerIndex(clientId); //get client id
+
+        if (index != -1)
+            return index;
+
+        players.Add(new LobbyPlayerData($"Player {clientId}", false, clientId, false)); //if player not found, create player data
+        return players.Count - 1;
+    }
+
+    private void CheckPlayerState()
+    {
+        if(lobbyState == LobbyState.GAMEINPROGRESS)
+        {
+
+        }
+    }
+    public void UpdatePlayerLobbyUI()
     {
         foreach (GameObject pillar in spawnedPillars) //Destroy Pillars
         {
@@ -157,15 +193,15 @@ public class LobbyManager : NetworkBehaviour
 
             spawnedPillars.Add(pillar); //Add pillar to SpawnedPillar list
 
-
             // Get components inside the pillars
             TMP_Text playerText = pillar.GetComponentInChildren<TMP_Text>(true);
 
             SpriteRenderer playerSprite = pillar.GetComponentInChildren<SpriteRenderer>(true);
 
-            // Update player name and ready status
+           
+            // Update player name and ready status on the pillar
             string readyStatus = players[i].isReady ? "READY" : "NOT READY";
-
+       
             playerText.text = $"{players[i].name} - {readyStatus}";
 
             playerSprite.sprite = availableSkins[players[i].currentSkinIndex];
@@ -189,46 +225,6 @@ public class LobbyManager : NetworkBehaviour
             }
         }
     }
-
-    [Rpc(SendTo.Server)]
-    public void SubmitNameRPC(FixedString64Bytes newName, RpcParams rpcParams = default) //RPCparams to submit name to server
-    {
-        
-        ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
-
-   
-
-        int i = FindPlayerIndex(senderClientId);
-
-        if (i == -1) return; //if not found senderClientId return
-
-         LobbyPlayerData playerData = players[i];
-
-     
-         playerData.name = newName; //set name
-         players[i] = playerData; //change own copy of struct to new copy
-         hasSentName = true;
-  
-    }
-
-    [Rpc(SendTo.Server)]
-    public void ToggleReadyRPC(RpcParams rpcParams = default)
-    {
-
-        ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
-
-        int i = FindPlayerIndex(senderClientId);
-
-        if (i == -1) return; //if not found senderClientId return
-
-        LobbyPlayerData playerData = players[i];
-
-        playerData.isReady = !playerData.isReady; //toggle ready status
-
-        players[i] = playerData;
-
-    }
-
 
     [Rpc(SendTo.Server)]
 
@@ -262,11 +258,7 @@ public class LobbyManager : NetworkBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (!hasSentName) //on client connect wasnt working cause the name was being submitted to early
-        {
-            SubmitNameRPC(SessionData.Instance.playerName);
-        }
-
+       
         LobbyController();
 
         if (Input.GetKeyDown(KeyCode.P))
@@ -274,14 +266,6 @@ public class LobbyManager : NetworkBehaviour
             Debug.Log($"Players Count: {players.Count}");
         }
 
-        if (Input.GetKeyDown(KeyCode.Space))
-        {
-            ToggleReadyRPC();
-        }
-        if (Input.GetKeyDown(KeyCode.O))
-        {
-            SubmitNameRPC(SessionData.Instance.playerName);
-        }
         if (Input.GetKeyDown(KeyCode.J))
         {
             ChangeSkinRPC(-1);
@@ -310,14 +294,14 @@ public class LobbyManager : NetworkBehaviour
         {
             if (EveryoneHasVoted()) //if everyone has picked a map, start game
             {
-                Debug.Log("Startin Game");
+               
                 SwitchLobbyState(LobbyState.STARTINGGAME);
             }
         }
 
         if (PlayerChecker())
         {
-            Debug.Log("Startin to pick a map");
+          
             SwitchLobbyState(LobbyState.PICKINGMAP);
         }
 
@@ -355,7 +339,6 @@ public class LobbyManager : NetworkBehaviour
 
             case LobbyState.PICKINGMAP:
 
-                
                 SendMapVoteRPC();
 
                 break;
@@ -376,12 +359,15 @@ public class LobbyManager : NetworkBehaviour
                     {
                         gameScene = "GrassMap 2";
                     }
-
+                    lobbyState = LobbyState.GAMEINPROGRESS; 
                     NetworkManager.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
-
-                    
                 }
           break;
+
+            case LobbyState.GAMEINPROGRESS:
+                    
+
+                break;
         }
     }
  
@@ -389,7 +375,7 @@ public class LobbyManager : NetworkBehaviour
     [Rpc(SendTo.Everyone)]
     private void SetEmptyLobbyUIRpc()
     {
-        Debug.Log("Setting Empty Lobby UI");
+       
         lobbyWaitingForPlayers.gameObject.SetActive(true); //text to show waiting for players
         mapPick.gameObject.SetActive(false);
     }
@@ -426,8 +412,7 @@ public class LobbyManager : NetworkBehaviour
 
         if(NetworkManager.Singleton.IsClient)
         {
-            
-
+           
             NetworkManager.Singleton.Shutdown();
         }
         SceneManager.LoadScene("Main Menu");

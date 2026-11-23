@@ -282,7 +282,7 @@ Transform:
   m_GameObject: {fileID: 47308471}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 2433.5225, y: 1829.0264, z: -1049.0625}
+  m_LocalPosition: {x: 2433.5227, y: 1829.0266, z: -1049.0626}
   m_LocalScale: {x: 11.65625, y: 11.65625, z: 11.65625}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -290,7 +290,7 @@ Transform:
   - {fileID: 881137784}
   - {fileID: 2075631056}
   - {fileID: 1483268161}
-  m_Father: {fileID: 171438138}
+  m_Father: {fileID: 2122075033}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &108902224
 GameObject:
@@ -531,7 +531,6 @@ RectTransform:
   - {fileID: 1630675221}
   - {fileID: 1529705108}
   - {fileID: 1071713612}
-  - {fileID: 47308472}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2058,6 +2057,74 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SessionData
   playerName: 
+  sessionId:
+    utf8LengthInBytes: 0
+    bytes:
+      offset0000:
+        byte0000: 0
+        byte0001: 0
+        byte0002: 0
+        byte0003: 0
+        byte0004: 0
+        byte0005: 0
+        byte0006: 0
+        byte0007: 0
+        byte0008: 0
+        byte0009: 0
+        byte0010: 0
+        byte0011: 0
+        byte0012: 0
+        byte0013: 0
+        byte0014: 0
+        byte0015: 0
+      offset0016:
+        byte0000: 0
+        byte0001: 0
+        byte0002: 0
+        byte0003: 0
+        byte0004: 0
+        byte0005: 0
+        byte0006: 0
+        byte0007: 0
+        byte0008: 0
+        byte0009: 0
+        byte0010: 0
+        byte0011: 0
+        byte0012: 0
+        byte0013: 0
+        byte0014: 0
+        byte0015: 0
+      offset0032:
+        byte0000: 0
+        byte0001: 0
+        byte0002: 0
+        byte0003: 0
+        byte0004: 0
+        byte0005: 0
+        byte0006: 0
+        byte0007: 0
+        byte0008: 0
+        byte0009: 0
+        byte0010: 0
+        byte0011: 0
+        byte0012: 0
+        byte0013: 0
+        byte0014: 0
+        byte0015: 0
+      byte0048: 0
+      byte0049: 0
+      byte0050: 0
+      byte0051: 0
+      byte0052: 0
+      byte0053: 0
+      byte0054: 0
+      byte0055: 0
+      byte0056: 0
+      byte0057: 0
+      byte0058: 0
+      byte0059: 0
+      byte0060: 0
+      byte0061: 0
 --- !u!4 &1385868709
 Transform:
   m_ObjectHideFlags: 0
@@ -2184,7 +2251,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -269, y: 111}
+  m_AnchoredPosition: {x: -237.00006, y: 111.00003}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1406492065
@@ -3078,14 +3145,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b85111b54c56ad446a31d63df6d1c236, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ClassChange
-  classIcons:
-  - {fileID: 980073331602694386, guid: ada4ea3376728db44843592700fa577c, type: 3}
-  - {fileID: 980073331602694386, guid: 5fc36bf9f0f572441a66ef82c5a025c5, type: 3}
-  iconSpawnPoints:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
 --- !u!1 &2075631055
 GameObject:
   m_ObjectHideFlags: 0
@@ -3231,7 +3290,6 @@ MonoBehaviour:
   - {fileID: 610947625}
   - {fileID: 969546473}
   - {fileID: 1918183063}
-  playerPrefab: {fileID: 980073331602694386, guid: 211ca2b423b8a084789c2cde6fb0e521, type: 3}
 --- !u!114 &2098296816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3340,13 +3398,14 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 47308472}
   m_Father: {fileID: 171438138}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 766, y: 432}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2122075034
 MonoBehaviour:

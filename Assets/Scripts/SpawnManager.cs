@@ -6,26 +6,15 @@ public class SpawnManager : MonoBehaviour
 {
 
     [SerializeField] private Transform[] spawnPoints;
-    [SerializeField] private GameObject playerPrefab;
+    [SerializeField] private Transform spectatorSpawnPoint;
     private PlayerNetworkData PlayerNetworkData;
 
 
 
-    //private void SpawnPlayers() //Spawn Players when loading game scene
-    //{
-    //    foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
-    //    {
-    //       Debug.Log($"Spawning player for Client {client.ClientId}");
-    //       Debug.Log($"Prefab = {playerPrefab.name}");
-           
-    //       GameObject player = Instantiate(playerPrefab, GetRandomSpawnPoints());
-
-    //      player.GetComponent<NetworkObject>().SpawnAsPlayerObject(client.ClientId); //???
-
-    //       Debug.Log($"Spawned object = {player.name}");
-         
-    //    }
-    //}
+    public Transform SpectatorSpawnPoint()
+    {
+        return spectatorSpawnPoint;
+    }
     public Transform GetRandomSpawnPoints()
     {
         if(spawnPoints == null || spawnPoints.Length == 0)

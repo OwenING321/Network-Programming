@@ -13,16 +13,11 @@ public class MenuManager : NetworkBehaviour
   //  [SerializeField] private GameObject serverSide;
   //  [SerializeField] private GameObject clientSide;
 
-   private bool runServerSide = false;
 
 
     private void Awake()
     {
-      //  if (IsServer) runServerSide = true;
-
-      //  serverSide.SetActive(runServerSide);
-      //  clientSide.SetActive(!runServerSide);
-        Debug.Log(runServerSide);
+     
     }
 
     public void StartServer() //server POV
