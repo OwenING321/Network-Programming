@@ -9,6 +9,7 @@ using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using static PlayerNetworkData;
 using static UnityEngine.CullingGroup;
 
@@ -16,8 +17,10 @@ public class PlayerNetworkData : NetworkBehaviour
 {
     [SerializeField] private TMP_Text playerInfoText;
 
-     private TMP_Text playerSpectatingText;
-    private PlayerNetworkData currentSpectatedPlayer;
+    [SerializeField] private TMP_Text playerHealthBarText;
+    [SerializeField] private Image healthBar;
+   private TMP_Text playerSpectatingText;
+    public PlayerNetworkData currentSpectatedPlayer;
 
     public enum PlayerState { LOBBY, INGAME, MAPSELECTION, SPECTATOR }
 
@@ -28,6 +31,8 @@ public class PlayerNetworkData : NetworkBehaviour
     public NetworkVariable<int> Health = new NetworkVariable<int>(100);
 
     public NetworkVariable<int> Score = new NetworkVariable<int>(0);
+
+    public NetworkVariable<int> CurrentSkinIndex = new NetworkVariable<int>(0);
 
     public NetworkVariable<bool> isReady = new NetworkVariable<bool>(false);
 
@@ -44,17 +49,35 @@ public class PlayerNetworkData : NetworkBehaviour
     [SerializeField] private float respawnDelay = 2f;
     private int maxHealth = 100;
     [SerializeField] private Transform playerVisual;
+    [SerializeField] private Sprite[] availableSkins;
 
     //[SerializeField] private SpriteRenderer ownerPlayer;
 
     [SerializeField] private GameObject localPlayerMarker;
     private LobbyManager lobbyManager;
     private bool hasRecievedName;
-
+ 
     private void Start()
     {
         playerSpectatingText = GameObject.Find("SpectatorText")?.GetComponent<TMP_Text>();
     }
+
+    private void Awake()
+    {
+
+        GetLobbyManager();
+    }
+
+    private void GetLobbyManager() //Its important and might not be retreved on awake
+    {
+      
+        if (lobbyManager == null)
+        {
+            lobbyManager = LobbyManager.Instance;
+        }
+    }
+
+
     private void Update()
     {
         if(IsOwner && !hasRecievedName) 
@@ -62,7 +85,7 @@ public class PlayerNetworkData : NetworkBehaviour
             string requestedName = SessionData.Instance.playerName;
             NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
             MenuManager menuManager = GetComponent<MenuManager>();
-            lobbyManager = FindFirstObjectByType<LobbyManager>();
+            
 
             if (string.IsNullOrWhiteSpace(requestedName))
             {
@@ -85,7 +108,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if(IsOwner && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame)
         {
-            ChangeStateRpc(PlayerState.SPECTATOR);
+            ChangeStateRpc(PlayerState.SPECTATOR); //TEST FEATURE, NOT IN FULL GAME
         }
 
         if (!IsServer)
@@ -110,8 +133,9 @@ public class PlayerNetworkData : NetworkBehaviour
         PlayerName.OnValueChanged += OnNameChanged;
         isReady.OnValueChanged += OnBoolValueChanged;
         isPlaying.OnValueChanged += OnPlayingValueChanged;
-        Health.OnValueChanged += OnIntValueChanged;
+        Health.OnValueChanged += OnHealthValueChanged;
         Score.OnValueChanged += OnIntValueChanged;
+        CurrentSkinIndex.OnValueChanged += OnSkinChanged;
         Ammo.OnValueChanged += OnIntValueChanged;
         isAlive.OnValueChanged += OnAliveChanged;
         playerState.OnValueChanged += OnStateChanged;
@@ -119,6 +143,7 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
+        ApplySkin(CurrentSkinIndex.Value);
     }
 
     public override void OnNetworkDespawn()
@@ -127,13 +152,38 @@ public class PlayerNetworkData : NetworkBehaviour
         PlayerName.OnValueChanged -= OnNameChanged;
         isReady.OnValueChanged -= OnBoolValueChanged;
         isPlaying.OnValueChanged -= OnPlayingValueChanged;
-        Health.OnValueChanged -= OnIntValueChanged;
+        Health.OnValueChanged -= OnHealthValueChanged;
         Score.OnValueChanged -= OnIntValueChanged;
+        CurrentSkinIndex.OnValueChanged -= OnSkinChanged;
         facingAngle.OnValueChanged -= OnFacingAngleChanged;
         Ammo.OnValueChanged -= OnIntValueChanged;
         isAlive.OnValueChanged -= OnAliveChanged;
         playerState.OnValueChanged -= OnStateChanged;
     }
+
+    private void OnSkinChanged(int previousIndex, int newIndex)
+    {
+        ApplySkin(newIndex);
+    }
+
+    private void ApplySkin(int skinIndex)
+    {
+        if (playerVisual == null || availableSkins == null)
+            return;
+
+        if (skinIndex < 0 || skinIndex >= availableSkins.Length)
+            return;
+
+        SpriteRenderer spriteRenderer = playerVisual.GetComponent<SpriteRenderer>();
+
+        if (spriteRenderer == null)
+            spriteRenderer = playerVisual.GetComponentInChildren<SpriteRenderer>();
+
+        if (spriteRenderer != null)
+            spriteRenderer.sprite = availableSkins[skinIndex];
+    }
+
+   
 
     [Rpc(SendTo.Server)]
     private void ChangeStateRpc( PlayerState state)
@@ -141,7 +191,6 @@ public class PlayerNetworkData : NetworkBehaviour
         playerState.Value = state;
     }
 
-    
     private void SetCamera()
     {
        
@@ -153,13 +202,27 @@ public class PlayerNetworkData : NetworkBehaviour
         }
         else
         {
-           PlayerNetworkData target = FindNextSpectateTarget();
+            PlayerNetworkData target = FindNextSpectateTarget();
             if (target == null) return; // if no player can be specated return
 
             cameraFollow.SetTarget(target.transform);
             currentSpectatedPlayer = target;
+
+            NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+            gameManager.ShowSpectatorUI();
         }
        
+    }
+
+    public string GetSpectatorText()
+    {
+        if (playerState.Value != PlayerState.SPECTATOR)
+            return "";
+
+        if (currentSpectatedPlayer == null)
+            return "No player to spectate";
+
+        return $"Spectating {currentSpectatedPlayer.PlayerName.Value}";
     }
 
     private PlayerNetworkData FindNextSpectateTarget()
@@ -179,7 +242,7 @@ public class PlayerNetworkData : NetworkBehaviour
         return null;
     }
 
-    private void MoveToSpectatorBox()
+    private void MoveToSpectatorBox() //when in spectate state, move to spectator box
     {
         SpawnManager spawnManager = FindFirstObjectByType<SpawnManager>();
 
@@ -198,7 +261,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
             NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
             MenuManager menuManager = GetComponent<MenuManager>();
-            lobbyManager = FindFirstObjectByType<LobbyManager>();
+          
 
 
             if (scene.name == "Lobby")
@@ -233,9 +296,12 @@ public class PlayerNetworkData : NetworkBehaviour
 
     }
 
-    private void OnNameChanged(FixedString64Bytes previousValue,
-                               FixedString64Bytes newValue)
+    private void OnNameChanged(FixedString64Bytes previousValue, FixedString64Bytes newValue)
     {
+
+        Debug.Log(
+            $"NAME CHANGED {previousValue} -> {newValue}");
+
         UpdatePlayerDisplay();
     }
     private void OnBoolValueChanged(bool previousValue, bool newValue)
@@ -248,6 +314,12 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
     }
 
+    private void OnHealthValueChanged(int previousValue, int newValue)
+    {
+        UpdatePlayerDisplay();
+
+        healthBar.fillAmount = newValue / (float)maxHealth;  //change health bar UI when health is changed
+    }
     private void OnIntValueChanged(int previousValue, int newValue)
     {
         UpdatePlayerDisplay();
@@ -260,7 +332,7 @@ public class PlayerNetworkData : NetworkBehaviour
         if(newValue == PlayerState.SPECTATOR)
         {
             MoveToSpectatorBox();
-            ShowSpectatorUI();
+           
         }
         if(IsOwner)
         {
@@ -301,19 +373,22 @@ public class PlayerNetworkData : NetworkBehaviour
 
     private void UpdatePlayerDisplay()
     {
-        if (playerInfoText == null)
-            return;
+        if (playerInfoText == null) return;
+        if (playerHealthBarText == null) return;
 
         string status = "";
         if (isAlive.Value == false)
             status = "\n DEAD";
 
+       
         string readyStatus = isPlaying.Value ? "PLAYING" : (isReady.Value ? "READY" : "NOT READY"); //if playing is true = playing, else check if ready
+        string healthStatus = $"HP: {Health.Value}";
+
+        playerHealthBarText.text = healthStatus;
 
         playerInfoText.text =
             $"{PlayerName.Value}" +
-            $" | HP: {Health.Value}\n" +
-            $" | Score: {Score.Value}\n" +
+            $"| Score: {Score.Value}\n" +
             $"{readyStatus}\n" +
             $"Ammo: {Ammo.Value}\n" +
             status;
@@ -347,32 +422,17 @@ public class PlayerNetworkData : NetworkBehaviour
 
     }
 
-    private void ShowSpectatorUI()
-    {
-        if (playerSpectatingText == null) return;
 
-        if (playerState.Value != PlayerState.SPECTATOR)
-        {
-            playerSpectatingText.text = " ";
-        }
-
-        playerSpectatingText.text = $"Spectating {currentSpectatedPlayer.PlayerName.Value}";
-    }
 
 
     [Rpc(SendTo.Server)]
     private void toggleReadyRpc(RpcParams rpcParams = default) 
     {
-        if (lobbyManager == null)
-        {
-            lobbyManager = FindFirstObjectByType<LobbyManager>();
-        }
+        
+         GetLobbyManager();
 
-        if (lobbyManager == null)
-            return;
-
-        ulong clientId = rpcParams.Receive.SenderClientId; 
-
+        ulong clientId = rpcParams.Receive.SenderClientId;
+       
         int i = lobbyManager.FindPlayerIndex(clientId); //find the player who triggered the rpc call
 
         if (i == -1) return;
@@ -404,6 +464,7 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         if (ReconnectManager.Instance == null) return;
         ReconnectManager.Instance.RegisterPlayerSession(rpcParams.Receive.SenderClientId, sessionId, requestedName); //register player data
+     
     }
     public bool TakeDamage(int damage)
     {
@@ -413,8 +474,7 @@ public class PlayerNetworkData : NetworkBehaviour
         if(!isAlive.Value) return false; //dead man takes no damage
 
         Health.Value = Mathf.Max(Health.Value - damage, 0); //take damage
-
-        if(Health.Value <= 0) //check if player is dead
+        if (Health.Value <= 0) //check if player is dead
         {
             isAlive.Value = false;
             respawnTime.Value = (float)NetworkManager.ServerTime.Time + respawnDelay;
@@ -428,31 +488,30 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public void AddScore(int amount)
     {
-        
+        Debug.Log($"Lobby ID in game: {GetInstanceID()}");
         if (!IsServer) return;
-      
 
-        if(lobbyManager == null)
-        {
-            lobbyManager = FindFirstObjectByType<LobbyManager>();
-        }
-     
-        int i = lobbyManager.FindPlayerIndex(OwnerClientId);
+        Score.Value += amount;
 
-        Debug.Log($"Shooter OwnerClientId = {OwnerClientId}");
+        //int connectedPlayerCount = NetworkManager.Singleton.ConnectedClientsList.Count;
 
-        if (i == -1)
-            return;
+    
+        //int i = lobbyManager.FindPlayerIndex(OwnerClientId);
 
-        LobbyPlayerData player = lobbyManager.players[i];
+        //if (i == -1)
+        //{
+        //    Debug.Log("playerID did not match OwnerClientID");
+        //}
+        
+        //LobbyPlayerData player = lobbyManager.players[i];
 
-        player.score += amount;
+        //player.score += amount;
 
-        Debug.Log("add score" + player.score);
+        //Debug.Log("add score" + player.score);
 
-        lobbyManager.players[i] = player; //refresh data
+        //lobbyManager.players[i] = player; //refresh data
 
-        Score.Value = player.score; // set the networked version to the player
+        //Score.Value = player.score; // set the networked version to the player
 
 
 
@@ -462,10 +521,8 @@ public class PlayerNetworkData : NetworkBehaviour
     {
         if (!IsServer) return;
 
-        if (lobbyManager == null)
-        {
-            lobbyManager = FindFirstObjectByType<LobbyManager>();
-        }
+        if(lobbyManager == null)
+        GetLobbyManager();
 
         int i = lobbyManager.FindPlayerIndex(OwnerClientId);
 

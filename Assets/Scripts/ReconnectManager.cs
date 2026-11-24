@@ -55,46 +55,62 @@ public class ReconnectManager : MonoBehaviour
         return savedSessions.TryGetValue(sessionId, out player);
     }
 
-
-
-   
     // Checks if they are a returning or new player
+
+    // TODO:
+    // When a round ends and players return to the lobby,
+    // create/synchronise LobbyPlayerData records for
+    // players who joined during gameplay
+
     public void RegisterPlayerSession(ulong clientId, FixedString64Bytes sessionId, FixedString64Bytes requestedName)
     {
-        LobbyManager lobbyManager = FindFirstObjectByType<LobbyManager>();
-
-        int i = lobbyManager.FindOrAddPlayerIndex(clientId); //find or create client
-
-        LobbyPlayerData player = lobbyManager.players[i]; //player = player we are trying to register
+        LobbyManager lobbyManager = FindFirstObjectByType<LobbyManager>(); //will return null if game is 
 
         Debug.Log($"Registering {sessionId}");
         Debug.Log($"Dictionary Count: {savedSessions.Count}");
 
-        if (savedSessions.TryGetValue(sessionId, out LobbyPlayerData savedPlayer)) //if is a returning player, restore saves
+        bool restored = savedSessions.TryGetValue(sessionId, out LobbyPlayerData player);
+
+        if (restored) //if a saved session is found
         {
-            Debug.Log($"FOUND SAVED PLAYER: {savedPlayer.name}");
+            Debug.Log($"FOUND SAVED PLAYER: {player.name}");
+            Debug.Log($"REGISTERING NAME {requestedName}");
+            if (player.name == "")
+                player.name = GetPlayerName(requestedName, clientId);
 
-            if (savedPlayer.name == "")
-                savedPlayer.name = GetPlayerName(requestedName, clientId);
-
-            savedPlayer.clientId = clientId;
-            player.name = savedPlayer.name;
-            lobbyManager.players[i] = savedPlayer;
-
-            Debug.Log($"Lobby player after restore: '{lobbyManager.players[i].name}'");
-            SetNetworkPlayer(clientId, savedPlayer);
-           // lobbyManager.UpdatePlayerLobbyUI();
-            savedSessions.Remove(sessionId);
+            player.clientId = clientId;
         }
         else
         {
             Debug.Log("NO SAVED PLAYER FOUND");
-            player.SessionID = sessionId;
-            player.name = GetPlayerName(requestedName, clientId);
+            Debug.Log($"REGISTERING NAME {requestedName}");
 
-            lobbyManager.players[i] = player; //else create new
+            player = new LobbyPlayerData(GetPlayerName(requestedName, clientId).ToString(), false, clientId, false) //no player was found, create temp data
+            {
+                SessionID = sessionId
+            };
+        }
 
-            SetNetworkPlayer(clientId, player);
+        SetNetworkPlayer(clientId, player); //set all network variables to new player
+
+        if (lobbyManager != null) //if in lobby, join via lobby 
+        {
+            int i = lobbyManager.FindOrAddPlayerIndex(clientId);
+            lobbyManager.players[i] = player;
+            Debug.Log($"Lobby player after restore: '{lobbyManager.players[i].name}'");
+        }
+
+        if (restored)
+        {
+            savedSessions.Remove(sessionId);
+        }
+
+        if (lobbyManager == null) //if not in lobby, join via networkGameManager
+        {
+            NetworkGameManager networkManager = FindFirstObjectByType<NetworkGameManager>();
+
+            if (networkManager != null)
+                networkManager.RegisterPlayerMidGame(clientId);
         }
     }
 
@@ -109,6 +125,7 @@ public class ReconnectManager : MonoBehaviour
                 networkPlayer.PlayerName.Value = player.name;
                 networkPlayer.Score.Value = player.score;
                 networkPlayer.isReady.Value = player.isReady;
+                networkPlayer.CurrentSkinIndex.Value = player.currentSkinIndex;
           
             }
         }

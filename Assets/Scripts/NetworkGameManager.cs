@@ -2,23 +2,27 @@ using NUnit.Framework;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using Unity.Collections;
 using Unity.Netcode; 
 using UnityEngine; 
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.SocialPlatforms.Impl;
+using static PlayerNetworkData;
 
 public class NetworkGameManager : MonoBehaviour
 {
     public enum gameState { GAMEINPROGRESS, MAPSELECTION }
 
-    private gameState state;
+    public gameState state;
 
-    private int scoreToWin = 5;
+    private int scoreToWin = 20;
     private bool gameOver;
 
     [SerializeField] private TMP_InputField playerNameInput;
+    [SerializeField] private TMP_Text SpectatorText;
     [SerializeField] private GameObject StopUI;
     [SerializeField] private GameObject StartUI;
     [SerializeField] private GameObject enemyPrefab;
@@ -31,23 +35,15 @@ public class NetworkGameManager : MonoBehaviour
 
     private LobbyManager lobbyManager;
     private PlayerNetworkData playerNetwork;
-    private NetworkList<LobbyPlayerData> players;
-
     [SerializeField] private float enemyRespawnDelay = 3f;
     private bool isConnected;
-    private bool isSubscribed = false;
-
     private bool roundStarted = false;
     public bool RoundStarted => roundStarted;
+
  
     private void Start()
     {
-        isSubscribed = false;
-        lobbyManager = FindFirstObjectByType<LobbyManager>();
         playerNetwork = GetComponent<PlayerNetworkData>();
-    
-
-        players = lobbyManager.players;
     }
     
     private void Awake()
@@ -56,7 +52,8 @@ public class NetworkGameManager : MonoBehaviour
     }
     private void OnEnable()
     {
-        
+        if (NetworkManager.Singleton == null) return;
+
         NetworkManager.Singleton.OnClientConnectedCallback += OnPlayerConnected;
     }
 
@@ -69,8 +66,7 @@ public class NetworkGameManager : MonoBehaviour
 
     private void OnPlayerConnected(ulong clientId)
     {
-        Debug.Log("ahha this is ja[[eong");
-
+        Debug.Log("[player connected through networkGameManager");
         if (!NetworkManager.Singleton.IsServer) return;
     
         if (RoundStarted)
@@ -91,14 +87,10 @@ public class NetworkGameManager : MonoBehaviour
 
     public void Update()
     {
-        if (NetworkManager.Singleton != null && !isSubscribed)
-        {
-            OnEnable();
-            isSubscribed = true;
-        }
         if (leaderboardText == null)
             return;
 
+        StateController();
 
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && NetworkManager.Singleton != null && NetworkManager.Singleton.IsClient && !NetworkManager.Singleton.IsHost)
         {
@@ -119,8 +111,43 @@ public class NetworkGameManager : MonoBehaviour
 
        
     }
-
  
+    private void StateController()
+    {
+        int alivePlayers = 0;
+        PlayerNetworkData winner = null;
+
+        foreach (PlayerNetworkData player in currentPlayers)
+        {
+            if (player.isAlive.Value && player.playerState.Value == PlayerNetworkData.PlayerState.INGAME)
+            {
+                alivePlayers++;
+                winner = player;
+            }
+
+            if(alivePlayers == 1)
+            {
+                //STATE = ROUNDOVER(WINNER)????
+            }
+        }
+    }
+    [Rpc(SendTo.Server)]
+    private void ChangeGameStateRpc(gameState state)
+    {
+
+    }
+    public void ShowSpectatorUI()
+    {
+        if (SpectatorText == null) return;
+
+        SpectatorText.text = "";
+
+        SpectatorText.text = localPlayer.GetSpectatorText();
+
+  
+    }
+
+
     //Lab out dated code -> 
 
     //public void CheckAllPlayersReady()
@@ -152,6 +179,22 @@ public class NetworkGameManager : MonoBehaviour
     //    UnityEngine.Debug.Log("All Players ready unc ");
 
     //}
+
+    public void RegisterPlayerMidGame(ulong clientId)
+    {
+        Debug.Log("Registering Player...");
+        if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
+        {
+            PlayerNetworkData player = client.PlayerObject?.GetComponent<PlayerNetworkData>();
+
+            if (player != null)
+            {
+                player.SetPlaying();
+
+                player.playerState.Value = PlayerNetworkData.PlayerState.SPECTATOR;
+            }
+        }
+    }
 
     private void SpawnEnemy()
     {
@@ -211,5 +254,7 @@ public class NetworkGameManager : MonoBehaviour
     //    localPlayer.setReadyRpc(!localPlayer.isReady.Value);
     //    showUI();
     //}
+
+
 
 }
