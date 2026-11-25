@@ -10,9 +10,10 @@ public class ChatManager : NetworkBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     public static ChatManager Singleton;
 
-    [SerializeField] ChatMessage chatMesagePrefab;
-    [SerializeField] CanvasGroup chatContent;
-    [SerializeField] TMP_InputField chatInput;
+
+    [SerializeField] private ChatMessage chatMesagePrefab;
+    [SerializeField] public CanvasGroup chatContent;
+    [SerializeField] private TMP_InputField chatInput;
     private string playername;
 
     private PlayerNetworkData playerNetworkData;

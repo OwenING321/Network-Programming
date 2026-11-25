@@ -13,7 +13,11 @@ public class PlayerWeapon : NetworkBehaviour
 
     private NetworkProjectile projectileData;
 
-   
+    public int numOfBulletsInPistol;
+    public int numOfBulletsInShotgun;
+    public int numOfBulletsInSniper;
+    public bool isShotgunUnlocked;
+    public bool isSniperUnlocked;
     private float fireInterval;
     private float bulletSpeed;
     private float bulletCount;
@@ -30,7 +34,13 @@ public class PlayerWeapon : NetworkBehaviour
         controls = new PlayerControls();
         playerData = GetComponent<PlayerNetworkData>();
         projectileData = GetComponent<NetworkProjectile>();
-        
+
+        numOfBulletsInShotgun = 5;
+        numOfBulletsInPistol = 1;
+        numOfBulletsInSniper = 1;
+        isShotgunUnlocked = false;
+        isSniperUnlocked = false;
+
         SwitchGun(GunType.PISTOL);
 
     }
@@ -70,11 +80,11 @@ public class PlayerWeapon : NetworkBehaviour
         {
             SwitchGunRpc(GunType.PISTOL); 
         }
-        if (controls.Player.SwitchToShotgun.WasPerformedThisFrame())
+        if (controls.Player.SwitchToShotgun.WasPerformedThisFrame() && isShotgunUnlocked)
         {
             SwitchGunRpc(GunType.SHOTGUN); 
         }
-        if (controls.Player.SwitchToSniper.WasPerformedThisFrame())
+        if (controls.Player.SwitchToSniper.WasPerformedThisFrame() && isSniperUnlocked)
         {
             SwitchGunRpc(GunType.SNIPER); 
         }
@@ -94,8 +104,8 @@ public class PlayerWeapon : NetworkBehaviour
             case GunType.PISTOL:
 
                 fireInterval = 0.25f;
-                bulletSpeed = 10f;
-                bulletCount = 1;
+                bulletSpeed = 40f;
+                bulletCount = numOfBulletsInPistol;
                 playerData.Ammo.Value = 30;
                 bulletDamage = 10;
                 break;
@@ -103,15 +113,15 @@ public class PlayerWeapon : NetworkBehaviour
             case GunType.SHOTGUN:
 
                 fireInterval = 1.0f;
-                bulletSpeed = 15.0f;
-                bulletCount = 5;
+                bulletSpeed = 40.0f;
+                bulletCount = numOfBulletsInShotgun;
                 playerData.Ammo.Value = 20; //reload button?
                 bulletDamage = 5;
                 break;
 
             case GunType.SNIPER:
                 fireInterval = 3.0f;
-                bulletCount = 1;
+                bulletCount = numOfBulletsInSniper;
                 playerData.Ammo.Value = 4; //reload button?
                 bulletDamage = 75;
 

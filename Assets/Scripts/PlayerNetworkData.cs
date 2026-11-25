@@ -15,11 +15,22 @@ using static UnityEngine.CullingGroup;
 
 public class PlayerNetworkData : NetworkBehaviour
 {
-    [SerializeField] private TMP_Text playerInfoText;
+
+    public enum UpgradeTier
+    {
+        tier0, tier1, tier2, tier3
+    }
+
+    public NetworkVariable<UpgradeTier> currentTier = new NetworkVariable<UpgradeTier>(UpgradeTier.tier0); //default to 0 so the OnChange is triggered
+
+   [SerializeField] private TMP_Text playerInfoText;
+    [SerializeField] private TMP_Text playerScoreText;
 
     [SerializeField] private TMP_Text playerHealthBarText;
     [SerializeField] private Image healthBar;
-   private TMP_Text playerSpectatingText;
+
+
+    private TMP_Text playerSpectatingText;
     public PlayerNetworkData currentSpectatedPlayer;
 
     public enum PlayerState { LOBBY, INGAME, MAPSELECTION, SPECTATOR }
@@ -31,6 +42,8 @@ public class PlayerNetworkData : NetworkBehaviour
     public NetworkVariable<int> Health = new NetworkVariable<int>(100);
 
     public NetworkVariable<int> Score = new NetworkVariable<int>(0);
+    public NetworkVariable<int> deathCount = new NetworkVariable<int>(0);
+    public NetworkVariable<int> killCount = new NetworkVariable<int>(0);
 
     public NetworkVariable<int> CurrentSkinIndex = new NetworkVariable<int>(0);
 
@@ -45,6 +58,8 @@ public class PlayerNetworkData : NetworkBehaviour
     public NetworkVariable<bool> isAlive = new NetworkVariable<bool>(true);
 
     public NetworkVariable<float> respawnTime = new NetworkVariable<float>(0);
+
+   
     private float respawnTimer;
     [SerializeField] private float respawnDelay = 2f;
     private int maxHealth = 100;
@@ -56,7 +71,7 @@ public class PlayerNetworkData : NetworkBehaviour
     [SerializeField] private GameObject localPlayerMarker;
     private LobbyManager lobbyManager;
     private bool hasRecievedName;
- 
+   // private NetworkGameManager networkGameManager;
     private void Start()
     {
         playerSpectatingText = GameObject.Find("SpectatorText")?.GetComponent<TMP_Text>();
@@ -64,9 +79,11 @@ public class PlayerNetworkData : NetworkBehaviour
 
     private void Awake()
     {
-
+     ///  networkGameManager = FindAnyObjectByType<NetworkGameManager>();
         GetLobbyManager();
+    
     }
+
 
     private void GetLobbyManager() //Its important and might not be retreved on awake
     {
@@ -126,7 +143,7 @@ public class PlayerNetworkData : NetworkBehaviour
         hasRecievedName = false;
 
         if (localPlayerMarker != null)
-            localPlayerMarker.SetActive(IsOwner); //add colour change aswell
+            localPlayerMarker.SetActive(IsOwner); 
 
         SceneManager.sceneLoaded += OnSceneLoaded;
         facingAngle.OnValueChanged += OnFacingAngleChanged;
@@ -139,6 +156,9 @@ public class PlayerNetworkData : NetworkBehaviour
         Ammo.OnValueChanged += OnIntValueChanged;
         isAlive.OnValueChanged += OnAliveChanged;
         playerState.OnValueChanged += OnStateChanged;
+        deathCount.OnValueChanged += OnDeathCountValueChanged;
+        killCount.OnValueChanged += OnKillCountValueChanged;
+        currentTier.OnValueChanged += OnTierChanged;
 
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
@@ -159,6 +179,7 @@ public class PlayerNetworkData : NetworkBehaviour
         Ammo.OnValueChanged -= OnIntValueChanged;
         isAlive.OnValueChanged -= OnAliveChanged;
         playerState.OnValueChanged -= OnStateChanged;
+        currentTier.OnValueChanged -= OnTierChanged;
     }
 
     private void OnSkinChanged(int previousIndex, int newIndex)
@@ -299,9 +320,6 @@ public class PlayerNetworkData : NetworkBehaviour
     private void OnNameChanged(FixedString64Bytes previousValue, FixedString64Bytes newValue)
     {
 
-        Debug.Log(
-            $"NAME CHANGED {previousValue} -> {newValue}");
-
         UpdatePlayerDisplay();
     }
     private void OnBoolValueChanged(bool previousValue, bool newValue)
@@ -322,8 +340,43 @@ public class PlayerNetworkData : NetworkBehaviour
     }
     private void OnIntValueChanged(int previousValue, int newValue)
     {
+
         UpdatePlayerDisplay();
     }
+    //CHECK AT END - CAN REDUCE TO ONINTVALUECHANGED 
+    private void OnDeathCountValueChanged(int previousValue, int newValue)
+    {
+
+        UpdatePlayerDisplay();
+    }
+
+    private void OnKillCountValueChanged(int previousValue, int newValue)
+    {
+
+        UpdatePlayerDisplay();
+    }
+    private void OnTierChanged(UpgradeTier previousValue, UpgradeTier newValue) 
+    {
+        if (!IsOwner) return;
+
+        switch (newValue)
+        {
+            
+            case UpgradeTier.tier1:
+                TierOneUpgrades();
+                break;
+
+            case UpgradeTier.tier2:
+                TierTwoUpgrades();
+                break;
+
+            case UpgradeTier.tier3:
+                TierThreeUpgrades();
+
+                break;
+        }
+    }
+
 
     private void OnStateChanged(PlayerState previousValue, PlayerState newValue)
     {
@@ -384,11 +437,17 @@ public class PlayerNetworkData : NetworkBehaviour
         string readyStatus = isPlaying.Value ? "PLAYING" : (isReady.Value ? "READY" : "NOT READY"); //if playing is true = playing, else check if ready
         string healthStatus = $"HP: {Health.Value}";
 
+        int score = CalculateScore();
+
+        string scoreStatus = $"{score}";
+
+        playerScoreText.text = scoreStatus;
         playerHealthBarText.text = healthStatus;
 
         playerInfoText.text =
             $"{PlayerName.Value}" +
-            $"| Score: {Score.Value}\n" +
+           $" | Kills: {killCount.Value}\n" +
+           $" | Deaths: {deathCount.Value}\n" +
             $"{readyStatus}\n" +
             $"Ammo: {Ammo.Value}\n" +
             status;
@@ -415,14 +474,18 @@ public class PlayerNetworkData : NetworkBehaviour
 
         playerInfoText.text =
       $"{PlayerName.Value}" +
-      $" | Score: {Score.Value}\n" +
+      $" | Kills: {killCount.Value}\n" +
+      $" | Deaths: {deathCount.Value}\n" +
       $"DEAD\n" +
       $"Respawning in {secondsRemaining}...";
    
 
     }
 
-
+    public int CalculateScore()
+    {
+        return killCount.Value - deathCount.Value;
+    }
 
 
     [Rpc(SendTo.Server)]
@@ -474,11 +537,12 @@ public class PlayerNetworkData : NetworkBehaviour
         if(!isAlive.Value) return false; //dead man takes no damage
 
         Health.Value = Mathf.Max(Health.Value - damage, 0); //take damage
+
         if (Health.Value <= 0) //check if player is dead
         {
             isAlive.Value = false;
             respawnTime.Value = (float)NetworkManager.ServerTime.Time + respawnDelay;
-
+            deathCount.Value++;
             Debug.Log($"{PlayerName.Value} has died");
 
             return true;
@@ -488,34 +552,11 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public void AddScore(int amount)
     {
-        Debug.Log($"Lobby ID in game: {GetInstanceID()}");
         if (!IsServer) return;
 
-        Score.Value += amount;
-
-        //int connectedPlayerCount = NetworkManager.Singleton.ConnectedClientsList.Count;
-
-    
-        //int i = lobbyManager.FindPlayerIndex(OwnerClientId);
-
-        //if (i == -1)
-        //{
-        //    Debug.Log("playerID did not match OwnerClientID");
-        //}
-        
-        //LobbyPlayerData player = lobbyManager.players[i];
-
-        //player.score += amount;
-
-        //Debug.Log("add score" + player.score);
-
-        //lobbyManager.players[i] = player; //refresh data
-
-        //Score.Value = player.score; // set the networked version to the player
-
-
-
+        killCount.Value += amount;
     }
+
 
     public void RestoreScore(int amount)
     {
@@ -549,7 +590,25 @@ public class PlayerNetworkData : NetworkBehaviour
 
     }
 
+    private void TierOneUpgrades()
+    {
+        Debug.Log("winner");
 
+        NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
+
+        networkGameManager.Tier1Panel.SetActive(true);
+    }
+    private void TierTwoUpgrades()
+    {
+        Debug.Log("2ND WINNER");
+        NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
+        networkGameManager.Tier2Panel.SetActive(true);
+    }
+    private void TierThreeUpgrades()
+    {
+        NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
+        networkGameManager.Tier3Panel.SetActive(true);
+    }
     private void Respawn()
     {
         SpawnManager spawnManager = FindFirstObjectByType<SpawnManager>(); //find spawnManager
@@ -574,7 +633,7 @@ public class PlayerNetworkData : NetworkBehaviour
         transform.position = pos; //player pos is set to a random spawnpoint
     }
 
-  
 
+  
 
 }
