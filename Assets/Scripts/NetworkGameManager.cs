@@ -271,7 +271,7 @@ public class NetworkGameManager : NetworkBehaviour
     private void DisplayRoundOverUI()
     {
        
-        RoundOverPanel.SetActive(true); //Server Side (waiting for players to finish upgrades
+        RoundOverPanel.SetActive(true); //Server Side (waiting for players to finish upgrades)
     }
 
     private void CalculatePlayerRanks()

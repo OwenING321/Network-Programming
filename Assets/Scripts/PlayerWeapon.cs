@@ -28,6 +28,8 @@ public class PlayerWeapon : NetworkBehaviour
     private enum GunType { PISTOL, SHOTGUN, SNIPER };
     private GunType gunType;
 
+    public bool canShoot;
+
     private float nextFireTime;
     private void Awake()
     {
@@ -35,6 +37,7 @@ public class PlayerWeapon : NetworkBehaviour
         playerData = GetComponent<PlayerNetworkData>();
         projectileData = GetComponent<NetworkProjectile>();
 
+        canShoot = true;
         numOfBulletsInShotgun = 5;
         numOfBulletsInPistol = 1;
         numOfBulletsInSniper = 1;
@@ -76,6 +79,8 @@ public class PlayerWeapon : NetworkBehaviour
 
     private void GunController()
     {
+        if (!canShoot) return;
+
         if (controls.Player.SwitchToPistol.WasPerformedThisFrame())
         {
             SwitchGunRpc(GunType.PISTOL); 
@@ -106,6 +111,8 @@ public class PlayerWeapon : NetworkBehaviour
                 fireInterval = 0.25f;
                 bulletSpeed = 40f;
                 bulletCount = numOfBulletsInPistol;
+
+                Debug.Log("why is it noy showing" + numOfBulletsInPistol);
                 playerData.Ammo.Value = 30;
                 bulletDamage = 10;
                 break;
@@ -153,7 +160,7 @@ public class PlayerWeapon : NetworkBehaviour
 
         for (int i = 0; i < bulletCount; i++)
         {
-            if (gunType == GunType.SHOTGUN)
+            if (gunType == GunType.SHOTGUN || gunType == GunType.PISTOL)
             {
                 angleOffset = -spreadAngle / 2f + (spreadAngle / (bulletCount - 1) * i); // AI did this calculation
                 bulletOffsetAngle = fireRot * Quaternion.Euler(0, 0, angleOffset);
@@ -181,6 +188,14 @@ public class PlayerWeapon : NetworkBehaviour
         StartCoroutine(MuzzleFlash());
 
     }
+
+    [Rpc(SendTo.Server)]
+    public void UpgradePistolRpc()
+    {
+        numOfBulletsInPistol++;
+    }
+
+
     private IEnumerator MuzzleFlash()
     {
         gunFlash.SetActive(true);

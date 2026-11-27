@@ -595,18 +595,26 @@ public class PlayerNetworkData : NetworkBehaviour
         Debug.Log("winner");
 
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
-
+        var player = networkGameManager.localPlayer;
+        PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
+        playerWeapon.canShoot = false;
         networkGameManager.Tier1Panel.SetActive(true);
     }
     private void TierTwoUpgrades()
     {
         Debug.Log("2ND WINNER");
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
+        var player = networkGameManager.localPlayer;
+        PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
+        playerWeapon.canShoot = false;
         networkGameManager.Tier2Panel.SetActive(true);
     }
     private void TierThreeUpgrades()
     {
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
+        var player = networkGameManager.localPlayer;
+        PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
+        playerWeapon.canShoot = false;
         networkGameManager.Tier3Panel.SetActive(true);
     }
     private void Respawn()
