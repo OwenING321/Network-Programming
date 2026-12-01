@@ -11,12 +11,30 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.SocialPlatforms;
 using UnityEngine.SocialPlatforms.Impl;
+using UnityEngine.UI;
 using static NetworkGameManager;
 using static PlayerNetworkData;
 
 public class NetworkGameManager : NetworkBehaviour
 {
     public enum gameState { GAMEINPROGRESS, ROUNDOVER, MATCHOVER, UPGRADETIME, MAPSELECTION }
+
+    public enum UpgradeType {NULL, BULLETINCREASE1, BULLETINCREASE3, WEAPONUNLOCKSHOTGUN, WEAPONUNLOCKSNIPER, FIRERATEINCREASE, WEAPONUNLOCKSMG, INCREASESHOTGUNBULLET3 }
+    public UpgradeType upgradeType1; //used in PlayerNetworkData to pass the current UpgradeType to the button
+    public UpgradeType upgradeType2; //used in PlayerNetworkData to pass the current UpgradeType to the button
+    List<UpgradeType> tier2Upgrades = new()
+    {
+        UpgradeType.BULLETINCREASE1,
+        UpgradeType.FIRERATEINCREASE,
+        UpgradeType.WEAPONUNLOCKSMG
+    };
+    List<UpgradeType> tier3Upgrades = new()
+    {
+        UpgradeType.BULLETINCREASE3,
+         UpgradeType.INCREASESHOTGUNBULLET3,
+        UpgradeType.WEAPONUNLOCKSHOTGUN,
+        UpgradeType.WEAPONUNLOCKSNIPER
+    };
 
     public gameState state;
 
@@ -44,19 +62,25 @@ public class NetworkGameManager : NetworkBehaviour
     [SerializeField] private float enemyRespawnDelay = 3f;
     private bool isConnected;
     private bool roundStarted = false;
+    private bool roundJustStarted = false;
     public bool RoundStarted => roundStarted;
     private List<PlayerNetworkData> rankedPlayers;
+    private bool upgradesGenerated;
 
-        [SerializeField] public GameObject Tier1Panel;
+    [SerializeField] public GameObject Tier1Panel;
     [SerializeField] public GameObject Tier2Panel;
     [SerializeField] public GameObject Tier3Panel;
-  
+
+    [SerializeField] public TMP_Text button1Text;
+    [SerializeField] public TMP_Text button2Text;
 
     private void Start()
     {
         playerNetwork = GetComponent<PlayerNetworkData>();
         timer = 0;
         SetGameDisplay();
+        upgradeType1 = UpgradeType.NULL;
+        upgradeType2 = UpgradeType.NULL;
     }
 
     private void TurnOffUpgradePanels()
@@ -124,12 +148,18 @@ public class NetworkGameManager : NetworkBehaviour
     private void SetGameDisplay()
     {
         timer = 0;
-        timeRemaining.Value = 10f;
+        if (IsServer)
+        {
+            timeRemaining.Value = 10f;
+        }
         if (TimeText == null) return;
+
         RoundOverPanel.SetActive(false);
         Chat.SetActive(true);
         Leaderboard.SetActive(true);
         TurnOffUpgradePanels();
+        upgradesGenerated = false;
+        roundJustStarted = true;
         string timeStatus = $"Round over in: {timeRemaining.Value}";
 
         TimeText.text = timeStatus;
@@ -138,6 +168,9 @@ public class NetworkGameManager : NetworkBehaviour
     {
         if (leaderboardText == null)
             return;
+
+     
+   
 
         if (state == gameState.GAMEINPROGRESS)
         {
@@ -186,8 +219,9 @@ public class NetworkGameManager : NetworkBehaviour
         {
 
             timer = 0f;
+            if (IsServer) { //only server should change time
             timeRemaining.Value--;
-
+            }
             Debug.Log(timeRemaining.Value);
 
         }
@@ -230,29 +264,30 @@ public class NetworkGameManager : NetworkBehaviour
 
             case gameState.GAMEINPROGRESS:
 
-               
+                if (currentPlayers == null) return;
+
+                if (roundJustStarted)
+                {
+                    foreach (PlayerNetworkData player in currentPlayers) //set kills and deaths to 0 when transitioning from lobby to game
+                    {
+                        player.killCount.Value = 0;
+                        player.deathCount.Value = 0;
+
+                    }
+                    roundJustStarted = false;
+                }
+
                 break;
 
             case gameState.UPGRADETIME:
 
-                
-                //if(localPlayer.currentTier.Value == UpgradeTier.tier1)
-                //{
-                //    Tier1Reward();
-                //}
-                //if (localPlayer.currentTier.Value == UpgradeTier.tier2)
-                //{
-                //    Tier2Reward();
-                //}
-                //if (localPlayer.currentTier.Value == UpgradeTier.tier3)
-                //{
-                //    Tier3Reward();
-                //}
+       
 
                 break;
 
             case gameState.MATCHOVER:
                 TurnOffGamePlayUI();
+                
                 DisplayRoundOverUI();
                 break;
         }
@@ -276,17 +311,21 @@ public class NetworkGameManager : NetworkBehaviour
 
     private void CalculatePlayerRanks()
     {
+        if (upgradesGenerated) return;
 
+        
         RoundOverText.text = "";
 
         for (int i = 0; i < rankedPlayers.Count; i++)
         {
             PlayerNetworkData player = rankedPlayers[i];
+            if (player.playerState.Value == PlayerNetworkData.PlayerState.SPECTATOR) return;
 
             int score = player.CalculateScore();
 
             RoundOverText.text += $"{i + 1}. {player.PlayerName.Value}({score}) \n"; //1. Owen (4)
 
+          
 
             if (player.Score.Value >= 15) //network Variable score is for overall score, local varaible score is for currentRound score
             {
@@ -296,35 +335,93 @@ public class NetworkGameManager : NetworkBehaviour
       
             if (i == 0) //if 1st
             {
+               
                 player.currentTier.Value = UpgradeTier.tier1; //trigger OnTierChange in playerNetworkData
 
             }
             else if (i == 1) //if 2nd
             {
-                player.currentTier.Value = UpgradeTier.tier2;//trigger OnTierChange in playerNetworkData
+                List<UpgradeType> availableUpgrades = GetAvailableUpgradesTier2(player); //adds all available abilities to list
+                GenerateUpgradeChoices(player, availableUpgrades);                       //creates choices using the available abilities 
+                player.currentTier.Value = UpgradeTier.tier2;                           //trigger OnTierChange in playerNetworkData
+                
             }
 
             else //if 3rd or worse
             {
-                player.currentTier.Value = UpgradeTier.tier3; //trigger OnTierChange in playerNetworkData
-            }
-            
+                List<UpgradeType> availableUpgrades = GetAvailableUpgradesTier3(player);//adds all available abilities to list
+                GenerateUpgradeChoices(player, availableUpgrades);                      //creates choices using the available abilities 
+                player.currentTier.Value = UpgradeTier.tier3;                           //trigger OnTierChange in playerNetworkData
+                
+            }   
+        }
+        upgradesGenerated = true;
+    }
+
+    //---> Helpers for filtering which upgrades havent been chosen yet
+    private List<UpgradeType> GetAvailableUpgradesTier2(PlayerNetworkData player)
+    {
+        List<UpgradeType> available = new List<UpgradeType>(tier2Upgrades); // New list that only has the tier 2 upgrades 
+
+        foreach (UpgradeType owned in player.ownedUpgrades) //if tier 2 upgrade not owned by player, add them to the available list
+        {
+            available.Remove(owned);
+        }
+        return available;
+    }
+
+    private List<UpgradeType> GetAvailableUpgradesTier3(PlayerNetworkData player)
+    {
+        List<UpgradeType> available = new List<UpgradeType>(tier3Upgrades); // New list that only has the tier 2 upgrades 
+
+        foreach (UpgradeType owned in player.ownedUpgrades) //if tier 2 upgrade not owned by player, add them to the available list
+        {
+            available.Remove(owned);
+        }
+        return available;
+    }
+
+    private void GenerateUpgradeChoices(PlayerNetworkData player, List<UpgradeType> availableUpgrades)
+    {
+        //choices = random available upgrade
+
+        if (availableUpgrades.Count <= 0)// if no more upgrades are available, just set it to nothing
+        {
+            player.UpgradeChoice1.Value = UpgradeType.NULL;
+            player.UpgradeChoice2.Value = UpgradeType.NULL;
+            return;
         }
 
-        ChangeGameStateRpc(gameState.UPGRADETIME); //After delegating player tiers based off their performance, give them appropriate upgrades
+        var random = new System.Random();
+        UpgradeType choice1 = availableUpgrades[random.Next(availableUpgrades.Count)];
+
+       
+        availableUpgrades.Remove(choice1); //makes sure button 2 isnt the same upgrade as button 1
+
+        UpgradeType choice2 = availableUpgrades[random.Next(availableUpgrades.Count)];
+
+       
+        //choices decided on server, not client
+
+        player.UpgradeChoice1.Value = choice1; 
+        player.UpgradeChoice2.Value = choice2;
+
+       
     }
-    //private void Tier1Reward()
-    //{
-    //    Debug.Log("Winner Upgrades (not good lol)");
-    //}
-    //private void Tier2Reward()
-    //{
-    //    Debug.Log("2nd place Upgrades (decent i guess)");
-    //}
-    //private void Tier3Reward()
-    //{
-    //    Debug.Log("EW (decent i guess)");
-  
+
+    public void Button1Pressed()
+    {
+        UpgradeChanges upgradeChanges = FindAnyObjectByType<UpgradeChanges>();
+        
+        upgradeChanges.SelectUpgradeRpc(upgradeType1);
+    }
+    public void Button2Pressed()
+    {
+        UpgradeChanges upgradeChanges = FindAnyObjectByType<UpgradeChanges>();
+
+        upgradeChanges.SelectUpgradeRpc(upgradeType2);
+    }
+
 
 
     //Lab out dated code -> 

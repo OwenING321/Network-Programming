@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Xml.Serialization;
 using TMPro;
 using Unity.Collections;
@@ -10,6 +11,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using static NetworkGameManager;
 using static PlayerNetworkData;
 using static UnityEngine.CullingGroup;
 
@@ -22,8 +24,8 @@ public class PlayerNetworkData : NetworkBehaviour
     }
 
     public NetworkVariable<UpgradeTier> currentTier = new NetworkVariable<UpgradeTier>(UpgradeTier.tier0); //default to 0 so the OnChange is triggered
-
-   [SerializeField] private TMP_Text playerInfoText;
+    public List<UpgradeType> ownedUpgrades = new List<UpgradeType>(); // List of Upgrades selected by players
+    [SerializeField] private TMP_Text playerInfoText;
     [SerializeField] private TMP_Text playerScoreText;
 
     [SerializeField] private TMP_Text playerHealthBarText;
@@ -59,7 +61,8 @@ public class PlayerNetworkData : NetworkBehaviour
 
     public NetworkVariable<float> respawnTime = new NetworkVariable<float>(0);
 
-   
+    public NetworkVariable<UpgradeType> UpgradeChoice1 = new();
+    public NetworkVariable<UpgradeType> UpgradeChoice2 = new();
     private float respawnTimer;
     [SerializeField] private float respawnDelay = 2f;
     private int maxHealth = 100;
@@ -159,6 +162,8 @@ public class PlayerNetworkData : NetworkBehaviour
         deathCount.OnValueChanged += OnDeathCountValueChanged;
         killCount.OnValueChanged += OnKillCountValueChanged;
         currentTier.OnValueChanged += OnTierChanged;
+        UpgradeChoice1.OnValueChanged += OnChoice1Changed;
+        UpgradeChoice2.OnValueChanged += OnChoice2Changed;
 
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
@@ -180,6 +185,8 @@ public class PlayerNetworkData : NetworkBehaviour
         isAlive.OnValueChanged -= OnAliveChanged;
         playerState.OnValueChanged -= OnStateChanged;
         currentTier.OnValueChanged -= OnTierChanged;
+        UpgradeChoice1.OnValueChanged -= OnChoice1Changed;
+        UpgradeChoice2.OnValueChanged -= OnChoice2Changed;
     }
 
     private void OnSkinChanged(int previousIndex, int newIndex)
@@ -392,6 +399,22 @@ public class PlayerNetworkData : NetworkBehaviour
             SetCamera();
         }
     }
+
+    private void OnChoice1Changed(UpgradeType previousType, UpgradeType newType)
+    {
+        if (!IsOwner) return;
+        NetworkGameManager gameManager = FindAnyObjectByType<NetworkGameManager>();
+        gameManager.button1Text.text = newType.ToString(); //Change buttons text to appropriate upgrade
+        gameManager.upgradeType1 = newType;                //Changes the functionality of the button to appropriate upgrade
+    }
+    private void OnChoice2Changed(UpgradeType previousType, UpgradeType newType)
+    {
+        if (!IsOwner) return;
+        NetworkGameManager gameManager = FindAnyObjectByType<NetworkGameManager>();
+        gameManager.button2Text.text = newType.ToString(); //Change buttons text
+        gameManager.upgradeType2 = newType;                //Changes the functionality of the button to appropriate upgrade
+    }
+
     private void OnAliveChanged(bool previousValue, bool newValue)
     {
         UpdatePlayerDisplay();
@@ -423,6 +446,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         playerVisual.localRotation = Quaternion.Euler(0f, 0f, angle);
     }
+
 
     private void UpdatePlayerDisplay()
     {

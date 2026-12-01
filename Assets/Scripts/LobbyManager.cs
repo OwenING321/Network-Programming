@@ -124,6 +124,11 @@ public class LobbyManager : NetworkBehaviour
        yield return new WaitForSeconds(1f);
 
         CheckPlayerState(clientId);
+
+        if(lobbyState == LobbyState.PICKINGMAP)
+        {
+            SendMapVoteRPC(); //send map vote to late joiner
+        }
     }
     private void CheckPlayerState(ulong clientId)
     {

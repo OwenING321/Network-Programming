@@ -77,6 +77,26 @@
                     "priority": 0
                 },
                 {
+                    "name": "SwitchToSMG",
+                    "type": "Button",
+                    "id": "b6d26ca4-df32-44ce-b7d3-c5c9c7c96f96",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Reload",
+                    "type": "Button",
+                    "id": "117c2f80-b7f8-45fa-8d5b-279c8c44f6ee",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "SwitchToShotgunClass",
                     "type": "Button",
                     "id": "63ca8515-f192-4a64-b012-22dfa5d1eab3",
@@ -216,6 +236,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "SwitchToSniper",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ec1e970f-a1d4-4365-88e9-b0509cc5fbc7",
+                    "path": "<Keyboard>/4",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SwitchToSMG",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "1afa3a5c-f205-49dd-87c1-976855b902bc",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Reload",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

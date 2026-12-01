@@ -163,6 +163,26 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""SwitchToSMG"",
+                    ""type"": ""Button"",
+                    ""id"": ""b6d26ca4-df32-44ce-b7d3-c5c9c7c96f96"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Reload"",
+                    ""type"": ""Button"",
+                    ""id"": ""117c2f80-b7f8-45fa-8d5b-279c8c44f6ee"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""SwitchToShotgunClass"",
                     ""type"": ""Button"",
                     ""id"": ""63ca8515-f192-4a64-b012-22dfa5d1eab3"",
@@ -307,6 +327,28 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""ec1e970f-a1d4-4365-88e9-b0509cc5fbc7"",
+                    ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SwitchToSMG"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""1afa3a5c-f205-49dd-87c1-976855b902bc"",
+                    ""path"": ""<Keyboard>/r"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Reload"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""ae55fe94-9669-4db5-902f-0d4a92d5eee7"",
                     ""path"": ""<Keyboard>/j"",
                     ""interactions"": """",
@@ -341,6 +383,8 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_SwitchToPistol = m_Player.FindAction("SwitchToPistol", throwIfNotFound: true);
         m_Player_SwitchToShotgun = m_Player.FindAction("SwitchToShotgun", throwIfNotFound: true);
         m_Player_SwitchToSniper = m_Player.FindAction("SwitchToSniper", throwIfNotFound: true);
+        m_Player_SwitchToSMG = m_Player.FindAction("SwitchToSMG", throwIfNotFound: true);
+        m_Player_Reload = m_Player.FindAction("Reload", throwIfNotFound: true);
         m_Player_SwitchToShotgunClass = m_Player.FindAction("SwitchToShotgunClass", throwIfNotFound: true);
         m_Player_SwitchToNinjaClass = m_Player.FindAction("SwitchToNinjaClass", throwIfNotFound: true);
     }
@@ -430,6 +474,8 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_SwitchToPistol;
     private readonly InputAction m_Player_SwitchToShotgun;
     private readonly InputAction m_Player_SwitchToSniper;
+    private readonly InputAction m_Player_SwitchToSMG;
+    private readonly InputAction m_Player_Reload;
     private readonly InputAction m_Player_SwitchToShotgunClass;
     private readonly InputAction m_Player_SwitchToNinjaClass;
     /// <summary>
@@ -471,6 +517,14 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/SwitchToSniper".
         /// </summary>
         public InputAction @SwitchToSniper => m_Wrapper.m_Player_SwitchToSniper;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/SwitchToSMG".
+        /// </summary>
+        public InputAction @SwitchToSMG => m_Wrapper.m_Player_SwitchToSMG;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Reload".
+        /// </summary>
+        public InputAction @Reload => m_Wrapper.m_Player_Reload;
         /// <summary>
         /// Provides access to the underlying input action "Player/SwitchToShotgunClass".
         /// </summary>
@@ -526,6 +580,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @SwitchToSniper.started += instance.OnSwitchToSniper;
             @SwitchToSniper.performed += instance.OnSwitchToSniper;
             @SwitchToSniper.canceled += instance.OnSwitchToSniper;
+            @SwitchToSMG.started += instance.OnSwitchToSMG;
+            @SwitchToSMG.performed += instance.OnSwitchToSMG;
+            @SwitchToSMG.canceled += instance.OnSwitchToSMG;
+            @Reload.started += instance.OnReload;
+            @Reload.performed += instance.OnReload;
+            @Reload.canceled += instance.OnReload;
             @SwitchToShotgunClass.started += instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.performed += instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.canceled += instance.OnSwitchToShotgunClass;
@@ -564,6 +624,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @SwitchToSniper.started -= instance.OnSwitchToSniper;
             @SwitchToSniper.performed -= instance.OnSwitchToSniper;
             @SwitchToSniper.canceled -= instance.OnSwitchToSniper;
+            @SwitchToSMG.started -= instance.OnSwitchToSMG;
+            @SwitchToSMG.performed -= instance.OnSwitchToSMG;
+            @SwitchToSMG.canceled -= instance.OnSwitchToSMG;
+            @Reload.started -= instance.OnReload;
+            @Reload.performed -= instance.OnReload;
+            @Reload.canceled -= instance.OnReload;
             @SwitchToShotgunClass.started -= instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.performed -= instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.canceled -= instance.OnSwitchToShotgunClass;
@@ -659,6 +725,20 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnSwitchToSniper(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "SwitchToSMG" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnSwitchToSMG(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Reload" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnReload(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "SwitchToShotgunClass" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

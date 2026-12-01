@@ -772,10 +772,6 @@ PrefabInstance:
       propertyPath: m_SortingLayer
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3351032547518079594, guid: ada4ea3376728db44843592700fa577c, type: 3}
-      propertyPath: GlobalObjectIdHash
-      value: 608340743
-      objectReference: {fileID: 0}
     - target: {fileID: 3515639343871078219, guid: ada4ea3376728db44843592700fa577c, type: 3}
       propertyPath: m_SortingLayer
       value: 0

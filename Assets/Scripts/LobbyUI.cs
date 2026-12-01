@@ -9,9 +9,6 @@ public class LobbyUI : MonoBehaviour
 { 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
-  
-
-
     [SerializeField] private GameObject PlayerUIPillar;
     [SerializeField] private Transform[] PlayerUISpawnPoint;
     [SerializeField] private TMP_Text lobbyWaitingForPlayers;
