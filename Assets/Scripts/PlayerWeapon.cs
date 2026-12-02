@@ -5,7 +5,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 public class PlayerWeapon : NetworkBehaviour
 {
-    [SerializeField] private NetworkObject projectilePrefab;
+    [SerializeField] private NetworkObject pistolBulletPrefab;
+    [SerializeField] private NetworkObject ShotGunBulletPrefab;
+    [SerializeField] private NetworkObject SniperBulletPrefab;
+    [SerializeField] private NetworkObject SMGbulletPrefab;
     [SerializeField] private Transform firePoint;
     [SerializeField] private GameObject gunFlash;
     [SerializeField] private GameObject predictedProjectilePrefab; 
@@ -97,41 +100,52 @@ public class PlayerWeapon : NetworkBehaviour
         if (playerData == null) return;
         GunController();
 
-        if (controls.Player.Fire.WasPressedThisFrame())
+        if (controls.Player.Fire.IsPressed())
         {
-            if (!IsServer)
-            {
-                Instantiate(predictedProjectilePrefab, firePoint.position, firePoint.rotation);
-            }
-
+        
             RequestFireRpc(); //wanna do something? check with the server.
         }
     }
 
+   
     private void GunController()
     {
+      
+
         if (!canShoot) return;
 
         if (controls.Player.SwitchToPistol.WasPerformedThisFrame())
         {
+            Debug.Log("U working? P");
             SwitchGunRpc(GunType.PISTOL); 
         }
         if (controls.Player.SwitchToShotgun.WasPerformedThisFrame() && isShotgunUnlocked)
         {
+            Debug.Log("U working? S");
             SwitchGunRpc(GunType.SHOTGUN); 
         }
         if (controls.Player.SwitchToSniper.WasPerformedThisFrame() && isSniperUnlocked)
         {
+            Debug.Log("U working? SN");
             SwitchGunRpc(GunType.SNIPER); 
         }
         if(controls.Player.SwitchToSMG.WasPerformedThisFrame() && isSMGUnlocked)
         {
+            Debug.Log("U working? SMH");
             SwitchGunRpc(GunType.SMG);
         }
         if (controls.Player.Reload.WasPerformedThisFrame())
         {
             Debug.Log("Reloading...sdaa");
             StartCoroutine(ReloadGuns());
+        }
+
+        if(controls.Player.Debug.WasPerformedThisFrame())
+        {
+            Debug.Log("UNLOCKING");
+            isSMGUnlocked = true;
+                isSniperUnlocked = true;
+                isShotgunUnlocked = true;
         }
     }
     private IEnumerator ReloadGuns()
@@ -148,39 +162,42 @@ public class PlayerWeapon : NetworkBehaviour
     private void SwitchGun(GunType type) {
 
         gunType = type;
-        Debug.Log("gun STATE = " + type);
+       
         switch (type)
         {
             case GunType.PISTOL:
-
-                fireInterval = 0.25f;
+                Debug.Log("gun STATE = " + type);
+                fireInterval = 0.6f;
                 bulletSpeed = 40f;
                 bulletCount = numOfBulletsInPistol;
-                playerData.Ammo.Value = pistolMaxAmmo;
+                if (IsServer) playerData.Ammo.Value = pistolMaxAmmo;
                 bulletDamage = 10;
                 break;
 
             case GunType.SHOTGUN:
-
-                fireInterval = 1.0f;
+                Debug.Log("gun STATE = " + type);
+                fireInterval = 1.3f;
                 bulletSpeed = 60.0f;
                 bulletCount = numOfBulletsInShotgun;
-                playerData.Ammo.Value = shotGunMaxAmmo; //reload button?
+                if (IsServer) playerData.Ammo.Value = shotGunMaxAmmo; 
                 bulletDamage = 12;
                 break;
 
             case GunType.SNIPER:
+                Debug.Log("gun STATE = " + type);
                 fireInterval = 3.0f;
+                bulletSpeed = 100f;
                 bulletCount = numOfBulletsInSniper;
-                playerData.Ammo.Value = sniperMaxAmmo; //reload button?
+                if(IsServer) playerData.Ammo.Value = sniperMaxAmmo; 
                 bulletDamage = 75;
                 break;
 
             case GunType.SMG:
-
-                fireInterval = 0.1f;
+                Debug.Log("gun STATE = " + type);
+                fireInterval = 0.05f;
+                bulletSpeed = 60f;
                 bulletCount = 1; // 1 bullet or too op
-                playerData.Ammo.Value = SMGmaxAmmo; 
+                if (IsServer) playerData.Ammo.Value = SMGmaxAmmo; 
                 bulletDamage = 5;
 
                 break;
@@ -205,36 +222,63 @@ public class PlayerWeapon : NetworkBehaviour
 
         nextFireTime = Time.time + fireInterval;
 
-        float spreadAngle = 20f;
+        if (gunType == GunType.PISTOL)
+        {
+            StartCoroutine(ShootPistol(firePos, fireRot));
+        }
+        if (gunType == GunType.SHOTGUN)
+        {
+            ShootShotgun(firePos, fireRot);
+        }
+        if (gunType == GunType.SNIPER)
+        {
+            ShootingLogic(firePos, SniperBulletPrefab);
+        }
+        if (gunType == GunType.SMG)
+        {
+            ShootingLogic(firePos, SMGbulletPrefab);
+        }
+    }
 
+    private void ShootShotgun(Vector3 firePos, Quaternion fireRot)
+    {
+        float spreadAngle = 20f;
 
         for (int i = 0; i < bulletCount; i++)
         {
-            if (bulletCount <= 1)
-            {
-                bulletOffsetAngle = fireRot;
-            }
-            else 
-            { 
-                angleOffset = -spreadAngle / 2f + (spreadAngle / (bulletCount - 1) * i); // AI did this calculation
-                bulletOffsetAngle = fireRot * Quaternion.Euler(0, 0, angleOffset);
-            }
+           angleOffset = -spreadAngle / 2f + (spreadAngle / (bulletCount - 1) * i); // AI did this calculation
+           bulletOffsetAngle = fireRot * Quaternion.Euler(0, 0, angleOffset);
+           ShootingLogic(firePos, ShotGunBulletPrefab);
+        }
 
-            NetworkObject projectile = Instantiate(projectilePrefab, firePos, bulletOffsetAngle);
+       
+    }
+    private IEnumerator ShootPistol(Vector3 firePos, Quaternion fireRot)
+    {
 
-            playerData.Ammo.Value--;
+        for (int i = 0; i < bulletCount; i++)
+        {
+            ShootingLogic(firePos, pistolBulletPrefab);
 
-            ShowMuzzleFlashRpc();
-
-            projectile.Spawn();// only 1 spawn to prevent 'already spawned' network error
-
-            NetworkProjectile projectileData = projectile.GetComponent<NetworkProjectile>(); //get data after it spawns
-
-            projectileData.Initialise(OwnerClientId, bulletSpeed, bulletDamage); //set this projectile to an owner
+            yield return new WaitForSeconds(0.02f);
         }
        
     }
 
+    private void ShootingLogic(Vector3 firePos, NetworkObject Bulletprefab)
+    {
+        NetworkObject projectile = Instantiate(Bulletprefab, firePos, bulletOffsetAngle);
+
+        playerData.Ammo.Value--;
+
+        ShowMuzzleFlashRpc();
+
+        projectile.Spawn();// only 1 spawn to prevent 'already spawned' network error
+
+        NetworkProjectile projectileData = projectile.GetComponent<NetworkProjectile>(); //get data after it spawns
+
+        projectileData.Initialise(OwnerClientId, bulletSpeed, bulletDamage); //set this projectile to an owner
+    }
 
     [Rpc(SendTo.Everyone)]
     private void ShowMuzzleFlashRpc()

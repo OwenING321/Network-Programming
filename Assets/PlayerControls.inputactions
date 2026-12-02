@@ -97,6 +97,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "Debug",
+                    "type": "Button",
+                    "id": "47aac68a-f917-4727-a0de-89568eb58aa0",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "SwitchToShotgunClass",
                     "type": "Button",
                     "id": "63ca8515-f192-4a64-b012-22dfa5d1eab3",
@@ -258,6 +268,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "Reload",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "861211b7-a1dd-44b3-8849-a4bfca9cc1ed",
+                    "path": "<Keyboard>/p",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Debug",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

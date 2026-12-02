@@ -59,44 +59,39 @@ public class NetworkProjectile : NetworkBehaviour
         if (enemy != null)
         {
             bool killedEnemy = enemy.TakeDamage(damage);
-
-            if (killedEnemy) {
-
-                PlayerNetworkData shooter = FindShooter();
-
-                if (shooter != null) {
+            PlayerNetworkData shooter = FindShooter();
+            if (shooter != null)
+            {
+                shooter.AddScore(0.1f);
+                if (killedEnemy)
+                {
                     shooter.AddScore(1);
                 }
-
             }
             NetworkObject.Despawn();
             return;
         }
 
-        PlayerNetworkData target = other.GetComponent<PlayerNetworkData>(); // get a load of this guy
+        PlayerNetworkData target = other.GetComponent<PlayerNetworkData>(); // player that is hit
 
         if (target == null) return; //if theres no target
 
         if (target.OwnerClientId == shooterClientID) return; // if projectile hits himself, dont do anything
 
-     
-        //literally else
-
-
         ImpactEffectRpc(transform.position);
-
+        
         bool killedPlayer = target.TakeDamage(damage);
+        PlayerNetworkData shooters = FindShooter();
 
-        if (killedPlayer)
+        if (shooters != null)
         {
-            PlayerNetworkData shooter = FindShooter(); //doing this cause there might be more than 1 shooter candidate
-
-            if (shooter != null)
+            shooters.AddScore(0.1f); 
+            if (killedPlayer)
             {
-                shooter.AddScore(1);
+                shooters.AddScore(1);
             }
         }
-      
+          
         NetworkObject.Despawn();
 
     }

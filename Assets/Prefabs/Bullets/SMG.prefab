@@ -13,9 +13,9 @@ GameObject:
   - component: {fileID: 8743642348506897973}
   - component: {fileID: -5942769580989706006}
   - component: {fileID: -9087332326126973679}
-  - component: {fileID: 6470800731483847083}
+  - component: {fileID: 81509286306543721}
   m_Layer: 0
-  m_Name: Bullet
+  m_Name: SMG
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -30,11 +30,11 @@ Transform:
   m_GameObject: {fileID: 1301365139384202401}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 0.00038116, y: -0.000000017867, z: 0}
-  m_LocalScale: {x: 0.66670626, y: 0.1530955, z: 0.39508525}
+  m_LocalPosition: {x: 0.00060002, y: -0.000000015904, z: 0}
+  m_LocalScale: {x: 0.74423784, y: 0.17089905, z: 0.44102988}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6613735204893815811}
+  - {fileID: 5848370103175200466}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
 --- !u!114 &-573378842855118737
@@ -49,7 +49,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3896847694
+  GlobalObjectIdHash: 1066046415
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -154,8 +154,8 @@ MonoBehaviour:
   damage: 0
   lifetime: 2
   impactEffect: {fileID: 404758633097554875, guid: b166a9e5e9d63cd419fa296478c2718a, type: 3}
---- !u!61 &6470800731483847083
-BoxCollider2D:
+--- !u!58 &81509286306543721
+CircleCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -188,19 +188,9 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0.000000059604645, y: -0.006302446}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Size: {x: 0.63445663, y: 1.277309}
-  m_EdgeRadius: 0
---- !u!1 &8378271225058759982
+  m_Offset: {x: 2.830292e-10, y: 0.010339351}
+  m_Radius: 0.12835722
+--- !u!1 &4874326798178555803
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -208,38 +198,38 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6613735204893815811}
-  - component: {fileID: 7955507889195377857}
+  - component: {fileID: 5848370103175200466}
+  - component: {fileID: 1817370475628454178}
   m_Layer: 0
-  m_Name: bulletVisual
+  m_Name: Circle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6613735204893815811
+--- !u!4 &5848370103175200466
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8378271225058759982}
+  m_GameObject: {fileID: 4874326798178555803}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.007311717, y: 0.007311717, z: -0.70706904, w: 0.70706904}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.2796565, y: 0.6115804, z: 2.230338}
+  m_LocalRotation: {x: -0, y: -0, z: -0.7071068, w: 0.7071068}
+  m_LocalPosition: {x: 0.000000026708, y: -0.0025398, z: 0}
+  m_LocalScale: {x: 1.1048656, y: 0.25370988, z: 0.42813542}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2787311875860193602}
-  m_LocalEulerAnglesHint: {x: 0, y: 1.185, z: -90}
---- !u!212 &7955507889195377857
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &1817370475628454178
 SpriteRenderer:
   serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8378271225058759982}
+  m_GameObject: {fileID: 4874326798178555803}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -281,7 +271,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
+  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

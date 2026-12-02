@@ -26,6 +26,9 @@ public class UpgradeChanges : MonoBehaviour
     {
         NetworkGameManager gameManager = FindAnyObjectByType<NetworkGameManager>();
         var player = gameManager.localPlayer;
+
+       
+
         weapon = player.GetComponent<PlayerWeapon>(); //find weapon component in local player
         weapon.ResetAmmo();
 
@@ -85,8 +88,7 @@ public class UpgradeChanges : MonoBehaviour
     {
 
         weapon.UpgradePistolRpc();
-        Debug.Log("BULLET++!");
-        gameManager.Tier2Panel.SetActive(false);
+     
     }
 
     private void BulletIncreaseByThreeInPistol()
@@ -94,41 +96,41 @@ public class UpgradeChanges : MonoBehaviour
         weapon.UpgradePistolRpc();
         Debug.Log("BULLET++++!");
 
-        gameManager.Tier3Panel.SetActive(false);
+        
     }
 
     private void BulletIncreaseBythreeInShotgun()
     {
         weapon.IncreaseShotgunBulletThreeRpc();
         Debug.Log("BULETSHOTGUN+++!");
-        gameManager.Tier3Panel.SetActive(false);
+        
     }
 
     private void WeaponUnlockShotgun()
     {
         Debug.Log("UNLOCKSHOTUN!");
         weapon.UnlockShotgunRpc();
-        gameManager.Tier3Panel.SetActive(false);
+        
     }
 
     private void WeaponUnlockSniper()
     {
         Debug.Log("UNLOCK SNIPWER!");
         weapon.UnlockSniperRpc();
-        gameManager.Tier3Panel.SetActive(false);
+        
     }
 
     private void WeaponUnlockSMG()
     {
         Debug.Log("UNLOCK SMG!");
         weapon.UnlockSMGRpc();
-        gameManager.Tier2Panel.SetActive(false);
+        
     }
 
     private void IncreaseFireRate()
     {
         Debug.Log("UNLOCK FRIREG!");
         weapon.IncreaseFirerateRpc();
-        gameManager.Tier2Panel.SetActive(false);
+       
     }
 }

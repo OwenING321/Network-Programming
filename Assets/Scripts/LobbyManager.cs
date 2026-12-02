@@ -342,9 +342,10 @@ public class LobbyManager : NetworkBehaviour
                     {
                         Debug.Log("networkGameManager is null in LobbyManager!");
                     }
+                    Debug.Log(networkGame.state);
+                    networkGame.state = NetworkGameManager.gameState.STARTGAME;
 
-                    networkGame.state = NetworkGameManager.gameState.GAMEINPROGRESS; //Set NetworkGameManager to be gameInProgress
-
+                    Debug.Log(networkGame.state);
                     NetworkManager.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
                 }
           break;

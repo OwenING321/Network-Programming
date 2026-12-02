@@ -460,7 +460,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 406261063
+  GlobalObjectIdHash: 3306866106
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -488,6 +488,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerNetworkData
   ShowTopMostFoldoutHeaderGroup: 1
+  currentTier:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  ownedUpgrades: 
   playerInfoText: {fileID: 2065250026577662491}
   playerScoreText: {fileID: 8179828383290770816}
   playerHealthBarText: {fileID: 5141237287716150036}
@@ -621,6 +627,16 @@ MonoBehaviour:
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 1
   respawnTime:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  UpgradeChoice1:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  UpgradeChoice2:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
@@ -767,10 +783,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeapon
   ShowTopMostFoldoutHeaderGroup: 1
-  projectilePrefab: {fileID: -573378842855118737, guid: c24ec8d3c7cb9214a934d62660e68a1a, type: 3}
+  pistolBulletPrefab: {fileID: -573378842855118737, guid: c24ec8d3c7cb9214a934d62660e68a1a, type: 3}
+  ShotGunBulletPrefab: {fileID: -573378842855118737, guid: f5af778762b5dfa4f8a7434687d4661c, type: 3}
+  SniperBulletPrefab: {fileID: -573378842855118737, guid: b13467d23f41106459c38dee23637f55, type: 3}
+  SMGbulletPrefab: {fileID: -573378842855118737, guid: ae74eaed9fe16a9408cf37beb41f2764, type: 3}
   firePoint: {fileID: 2376813262512265162}
   gunFlash: {fileID: 739060546912026319}
   predictedProjectilePrefab: {fileID: 8867072114888511579, guid: ea967b4690d39aa429a07bbd820dd594, type: 3}
+  canShoot: 0
 --- !u!1 &2202630040834938318
 GameObject:
   m_ObjectHideFlags: 0

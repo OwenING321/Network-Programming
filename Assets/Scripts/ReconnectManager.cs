@@ -110,7 +110,7 @@ public class ReconnectManager : MonoBehaviour
             NetworkGameManager networkManager = FindFirstObjectByType<NetworkGameManager>();
 
             if (networkManager != null)
-                networkManager.RegisterPlayerMidGame(clientId);
+                networkManager.RegisterPlayerMidGame(clientId, sessionId, requestedName);
         }
     }
 

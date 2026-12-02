@@ -183,6 +183,16 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""Debug"",
+                    ""type"": ""Button"",
+                    ""id"": ""47aac68a-f917-4727-a0de-89568eb58aa0"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""SwitchToShotgunClass"",
                     ""type"": ""Button"",
                     ""id"": ""63ca8515-f192-4a64-b012-22dfa5d1eab3"",
@@ -349,6 +359,17 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""861211b7-a1dd-44b3-8849-a4bfca9cc1ed"",
+                    ""path"": ""<Keyboard>/p"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Debug"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""ae55fe94-9669-4db5-902f-0d4a92d5eee7"",
                     ""path"": ""<Keyboard>/j"",
                     ""interactions"": """",
@@ -385,6 +406,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_SwitchToSniper = m_Player.FindAction("SwitchToSniper", throwIfNotFound: true);
         m_Player_SwitchToSMG = m_Player.FindAction("SwitchToSMG", throwIfNotFound: true);
         m_Player_Reload = m_Player.FindAction("Reload", throwIfNotFound: true);
+        m_Player_Debug = m_Player.FindAction("Debug", throwIfNotFound: true);
         m_Player_SwitchToShotgunClass = m_Player.FindAction("SwitchToShotgunClass", throwIfNotFound: true);
         m_Player_SwitchToNinjaClass = m_Player.FindAction("SwitchToNinjaClass", throwIfNotFound: true);
     }
@@ -476,6 +498,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_SwitchToSniper;
     private readonly InputAction m_Player_SwitchToSMG;
     private readonly InputAction m_Player_Reload;
+    private readonly InputAction m_Player_Debug;
     private readonly InputAction m_Player_SwitchToShotgunClass;
     private readonly InputAction m_Player_SwitchToNinjaClass;
     /// <summary>
@@ -525,6 +548,10 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/Reload".
         /// </summary>
         public InputAction @Reload => m_Wrapper.m_Player_Reload;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Debug".
+        /// </summary>
+        public InputAction @Debug => m_Wrapper.m_Player_Debug;
         /// <summary>
         /// Provides access to the underlying input action "Player/SwitchToShotgunClass".
         /// </summary>
@@ -586,6 +613,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Reload.started += instance.OnReload;
             @Reload.performed += instance.OnReload;
             @Reload.canceled += instance.OnReload;
+            @Debug.started += instance.OnDebug;
+            @Debug.performed += instance.OnDebug;
+            @Debug.canceled += instance.OnDebug;
             @SwitchToShotgunClass.started += instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.performed += instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.canceled += instance.OnSwitchToShotgunClass;
@@ -630,6 +660,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Reload.started -= instance.OnReload;
             @Reload.performed -= instance.OnReload;
             @Reload.canceled -= instance.OnReload;
+            @Debug.started -= instance.OnDebug;
+            @Debug.performed -= instance.OnDebug;
+            @Debug.canceled -= instance.OnDebug;
             @SwitchToShotgunClass.started -= instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.performed -= instance.OnSwitchToShotgunClass;
             @SwitchToShotgunClass.canceled -= instance.OnSwitchToShotgunClass;
@@ -739,6 +772,13 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnReload(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Debug" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnDebug(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "SwitchToShotgunClass" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
