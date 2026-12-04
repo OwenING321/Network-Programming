@@ -343,7 +343,7 @@ public class LobbyManager : NetworkBehaviour
                         Debug.Log("networkGameManager is null in LobbyManager!");
                     }
                     Debug.Log(networkGame.state);
-                    networkGame.state = NetworkGameManager.gameState.STARTGAME;
+                    networkGame.state.Value = NetworkGameManager.gameState.STARTGAME;
 
                     Debug.Log(networkGame.state);
                     NetworkManager.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);

@@ -25,7 +25,7 @@ public class PlayerNetworkData : NetworkBehaviour
     }
 
     public NetworkVariable<UpgradeTier> currentTier = new NetworkVariable<UpgradeTier>(UpgradeTier.tier0); //default to 0 so the OnChange is triggered
-    public List<UpgradeType> ownedUpgrades = new List<UpgradeType>(); // List of Upgrades selected by players
+    public NetworkList<int> ownedUpgrades; // List of Upgrades selected by players
     [SerializeField] private TMP_Text playerInfoText;
     [SerializeField] private TMP_Text playerScoreText;
 
@@ -225,7 +225,7 @@ public class PlayerNetworkData : NetworkBehaviour
    
 
     [Rpc(SendTo.Server)]
-    private void ChangeStateRpc( PlayerState state)
+    public void ChangeStateRpc( PlayerState state)
     {
         playerState.Value = state;
     }
@@ -295,6 +295,7 @@ public class PlayerNetworkData : NetworkBehaviour
         Debug.Log($"Unity sceneLoaded: {scene.name}, mode={mode}");
 
         if (!IsOwner) return;
+        
 
             SetCamera();
 
@@ -404,6 +405,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (newValue >= 2) //if not 1st get upgrade
         {
+            Debug.Log("Tweaking");
             gameManager.ToggleUpgradePanel(true, newValue, currentTier.Value);
             gameManager.ToggleWaitingPanel(false);
         }
@@ -504,6 +506,7 @@ public class PlayerNetworkData : NetworkBehaviour
             $"{PlayerName.Value}" +
            $" | Kills: {damageCount.Value}\n" +
            $" | Deaths: {deathCount.Value}\n" +
+           $" | Total Score: {Score.Value}\n" +
             $"{readyStatus}\n" +
             $"Ammo: {Ammo.Value}\n" +
             status;
@@ -579,19 +582,44 @@ public class PlayerNetworkData : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-
     public void PlayerUpgradedRpc(RpcParams rpcParams = default)
     {
         ulong clientId = rpcParams.Receive.SenderClientId;
 
         if (clientId != OwnerClientId) return; //if is not localplayer
+
         if (hasChosenUpgrade.Value) return; //if has voted return
 
         hasChosenUpgrade.Value = true;
         
     }
-    
-        [Rpc(SendTo.Server)]
+
+    [Rpc(SendTo.Server)]
+    public void SelectUpgradeRpc(NetworkGameManager.UpgradeType upgradeType, RpcParams rpcParams = default) 
+    {
+
+        ulong clientId = rpcParams.Receive.SenderClientId;
+       
+        if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
+        {
+        
+            if (client.PlayerObject != null)
+            {
+
+                PlayerNetworkData player = client.PlayerObject?.GetComponent<PlayerNetworkData>();
+
+                if (player != null)
+                {
+                    UpgradeChanges upgradeChanges = FindAnyObjectByType<UpgradeChanges>();
+                    upgradeChanges.SelectUpgrade(upgradeType, player);
+                }
+                  
+            }
+        }
+
+    }
+
+    [Rpc(SendTo.Server)]
     public void PlayerJoinRpc(FixedString64Bytes sessionId, FixedString64Bytes requestedName, RpcParams rpcParams = default)
     {
         if (ReconnectManager.Instance == null) return;
@@ -666,7 +694,7 @@ public class PlayerNetworkData : NetworkBehaviour
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
         var player = networkGameManager.localPlayer;
         PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
-        playerWeapon.canShoot = false;
+        playerWeapon.canShoot.Value = false;
         networkGameManager.ToggleUpgradePanel(false);
         networkGameManager.ToggleWaitingPanel(true);
 
@@ -677,7 +705,7 @@ public class PlayerNetworkData : NetworkBehaviour
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
         var player = networkGameManager.localPlayer;
         PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
-        playerWeapon.canShoot = false;
+        playerWeapon.canShoot.Value = false;
         networkGameManager.ToggleUpgradePanel(true, Placement.Value, currentTier.Value);
 
     }
@@ -686,7 +714,7 @@ public class PlayerNetworkData : NetworkBehaviour
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
         var player = networkGameManager.localPlayer;
         PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
-        playerWeapon.canShoot = false;
+        playerWeapon.canShoot.Value = false;
         networkGameManager.ToggleUpgradePanel(true, Placement.Value, currentTier.Value);
     }
     private void Respawn()

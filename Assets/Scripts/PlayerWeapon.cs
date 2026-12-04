@@ -3,6 +3,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using static PlayerNetworkData;
 public class PlayerWeapon : NetworkBehaviour
 {
     [SerializeField] private NetworkObject pistolBulletPrefab;
@@ -20,9 +21,12 @@ public class PlayerWeapon : NetworkBehaviour
     private int numOfBulletsInPistol;
     private int numOfBulletsInShotgun;
     private int numOfBulletsInSniper;
-    private bool isShotgunUnlocked;
-    private bool isSniperUnlocked;
-    private bool isSMGUnlocked;
+
+
+    private NetworkVariable<bool> isShotgunUnlocked = new(false);
+    private NetworkVariable<bool> isSniperUnlocked = new(false);
+    private NetworkVariable<bool> isSMGUnlocked = new(false);
+    public NetworkVariable<bool> canShoot = new(false);
     private float fireInterval;
     private float bulletSpeed;
     private float bulletCount;
@@ -38,7 +42,7 @@ public class PlayerWeapon : NetworkBehaviour
     private enum GunType { PISTOL, SHOTGUN, SNIPER, SMG };
     private GunType gunType;
 
-    public bool canShoot;
+  
 
     private float nextFireTime;
     private void Awake()
@@ -47,44 +51,29 @@ public class PlayerWeapon : NetworkBehaviour
         playerData = GetComponent<PlayerNetworkData>();
         projectileData = GetComponent<NetworkProjectile>();
 
-        canShoot = true;
+        canShoot.Value = true;
         numOfBulletsInShotgun = 5;//numOfBullets = many bullets are shot per shot  
         numOfBulletsInPistol = 1;
         numOfBulletsInSniper = 1;
-        isShotgunUnlocked = false;
-        isSniperUnlocked = false;
+        isShotgunUnlocked.Value = false;
+        isSniperUnlocked.Value = false;
+        isSMGUnlocked.Value = false;
         sniperMaxAmmo = 6;
         shotGunMaxAmmo = 50;
         SMGmaxAmmo = 100;
         pistolMaxAmmo = 40;
-        ResetAmmo();
+   
+       
         SwitchGun(GunType.PISTOL);
 
     }
 
-    public void ResetAmmo()
-    {
-        if(gunType == GunType.PISTOL)
-        {
-            playerData.Ammo.Value = pistolMaxAmmo;
-        }
-        if (gunType == GunType.SHOTGUN)
-        {
-            playerData.Ammo.Value = shotGunMaxAmmo;
-        }
-        if (gunType == GunType.SNIPER)
-        {
-            playerData.Ammo.Value = sniperMaxAmmo;
-        }
-        if (gunType == GunType.SMG)
-        {
-            playerData.Ammo.Value = SMGmaxAmmo;
-        }
-    }
+
     public override void OnNetworkSpawn()
     {
         if (IsOwner)
             controls.Player.Enable();
+
     }
 
     public override void OnNetworkDespawn()
@@ -98,6 +87,7 @@ public class PlayerWeapon : NetworkBehaviour
         if (!IsOwner) return;
         if (!playerData.isAlive.Value) return;
         if (playerData == null) return;
+
         GunController();
 
         if (controls.Player.Fire.IsPressed())
@@ -110,54 +100,54 @@ public class PlayerWeapon : NetworkBehaviour
    
     private void GunController()
     {
-      
-
-        if (!canShoot) return;
+        
+        if (!canShoot.Value) return;
 
         if (controls.Player.SwitchToPistol.WasPerformedThisFrame())
         {
             Debug.Log("U working? P");
             SwitchGunRpc(GunType.PISTOL); 
         }
-        if (controls.Player.SwitchToShotgun.WasPerformedThisFrame() && isShotgunUnlocked)
+        if (controls.Player.SwitchToShotgun.WasPerformedThisFrame() && isShotgunUnlocked.Value)
         {
             Debug.Log("U working? S");
             SwitchGunRpc(GunType.SHOTGUN); 
         }
-        if (controls.Player.SwitchToSniper.WasPerformedThisFrame() && isSniperUnlocked)
+        if (controls.Player.SwitchToSniper.WasPerformedThisFrame() && isSniperUnlocked.Value)
         {
             Debug.Log("U working? SN");
             SwitchGunRpc(GunType.SNIPER); 
         }
-        if(controls.Player.SwitchToSMG.WasPerformedThisFrame() && isSMGUnlocked)
+        if(controls.Player.SwitchToSMG.WasPerformedThisFrame() && isSMGUnlocked.Value)
         {
-            Debug.Log("U working? SMH");
+            Debug.Log("U working? " + isSMGUnlocked.Value);
             SwitchGunRpc(GunType.SMG);
         }
-        if (controls.Player.Reload.WasPerformedThisFrame())
-        {
-            Debug.Log("Reloading...sdaa");
-            StartCoroutine(ReloadGuns());
-        }
+        //if (controls.Player.Reload.WasPerformedThisFrame())
+        //{
+        //    Debug.Log("Reloading...sdaa");
+        //    StartCoroutine(ReloadGuns());
+        //}
 
         if(controls.Player.Debug.WasPerformedThisFrame())
         {
             Debug.Log("UNLOCKING");
-            isSMGUnlocked = true;
-                isSniperUnlocked = true;
-                isShotgunUnlocked = true;
+            isSMGUnlocked.Value = true;
+            isSniperUnlocked.Value = true;
+            isShotgunUnlocked.Value  = true;
         }
     }
-    private IEnumerator ReloadGuns()
-    {
-        Debug.Log("Reloading...");
-        yield return new WaitForSeconds(2f);
-        ResetAmmo();
-    }
+    //private IEnumerator ReloadGuns()
+    //{
+    //    Debug.Log("Reloading...");
+    //    yield return new WaitForSeconds(2f);
+    //}
+
     [Rpc(SendTo.Server)]
     private void SwitchGunRpc(GunType type)
     {
         SwitchGun(type);
+        Debug.Log("gun STATE = " + type);
     }
     private void SwitchGun(GunType type) {
 
@@ -166,38 +156,38 @@ public class PlayerWeapon : NetworkBehaviour
         switch (type)
         {
             case GunType.PISTOL:
-                Debug.Log("gun STATE = " + type);
+               
                 fireInterval = 0.6f;
                 bulletSpeed = 40f;
                 bulletCount = numOfBulletsInPistol;
-                if (IsServer) playerData.Ammo.Value = pistolMaxAmmo;
+                playerData.Ammo.Value = pistolMaxAmmo;
                 bulletDamage = 10;
                 break;
 
             case GunType.SHOTGUN:
-                Debug.Log("gun STATE = " + type);
+               
                 fireInterval = 1.3f;
                 bulletSpeed = 60.0f;
                 bulletCount = numOfBulletsInShotgun;
-                if (IsServer) playerData.Ammo.Value = shotGunMaxAmmo; 
+                playerData.Ammo.Value = shotGunMaxAmmo; 
                 bulletDamage = 12;
                 break;
 
             case GunType.SNIPER:
-                Debug.Log("gun STATE = " + type);
+              
                 fireInterval = 3.0f;
                 bulletSpeed = 100f;
                 bulletCount = numOfBulletsInSniper;
-                if(IsServer) playerData.Ammo.Value = sniperMaxAmmo; 
+                playerData.Ammo.Value = sniperMaxAmmo; 
                 bulletDamage = 75;
                 break;
 
             case GunType.SMG:
-                Debug.Log("gun STATE = " + type);
+               
                 fireInterval = 0.05f;
                 bulletSpeed = 60f;
                 bulletCount = 1; // 1 bullet or too op
-                if (IsServer) playerData.Ammo.Value = SMGmaxAmmo; 
+                playerData.Ammo.Value = SMGmaxAmmo; 
                 bulletDamage = 5;
 
                 break;
@@ -260,7 +250,7 @@ public class PlayerWeapon : NetworkBehaviour
         {
             ShootingLogic(firePos, pistolBulletPrefab);
 
-            yield return new WaitForSeconds(0.02f);
+            yield return new WaitForSeconds(0.1f);
         }
        
     }
@@ -291,41 +281,42 @@ public class PlayerWeapon : NetworkBehaviour
     public void UpgradePistolRpc()
     {
         numOfBulletsInPistol++;
-
+        Debug.Log("bullets really do be increasing: " + numOfBulletsInPistol);
         if (gunType == GunType.PISTOL)
         {
             bulletCount = numOfBulletsInPistol;
         }
-        Debug.Log("numof bullets " + numOfBulletsInPistol);
+      
     }
 
     [Rpc(SendTo.Server)]
     public void UnlockShotgunRpc()
     {
-        isShotgunUnlocked = true;
-        canShoot = true;
+        isShotgunUnlocked.Value = true;
+        canShoot.Value = true;
     }
 
     [Rpc(SendTo.Server)]
     public void UnlockSMGRpc()
     {
-        isSMGUnlocked = true;
-        canShoot = true;
+        isSMGUnlocked.Value = true;
+        canShoot.Value = true;
+        Debug.Log("U working? " + isSMGUnlocked.Value);
     }
 
 
     [Rpc(SendTo.Server)]
     public void UnlockSniperRpc()
     {
-        isSniperUnlocked = true;
-        canShoot = true;
+        isSniperUnlocked.Value = true;
+        canShoot.Value = true;
     }
 
     [Rpc(SendTo.Server)]
     public void IncreaseFirerateRpc()
     {
-        fireInterval *= 0.25f;
-        canShoot = true;
+        fireInterval *= 0.1f;
+        canShoot.Value = true;
     }
 
     [Rpc(SendTo.Server)]
@@ -337,7 +328,7 @@ public class PlayerWeapon : NetworkBehaviour
         {
             bulletCount = numOfBulletsInPistol;
         }
-        canShoot = true;
+        canShoot.Value = true;
     }
 
     [Rpc(SendTo.Server)]
@@ -349,7 +340,7 @@ public class PlayerWeapon : NetworkBehaviour
         {
             bulletCount = numOfBulletsInPistol;
         }
-        canShoot = true;
+        canShoot.Value = true;
     }
 
     private IEnumerator MuzzleFlash()

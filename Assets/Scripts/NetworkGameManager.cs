@@ -15,6 +15,7 @@ using UnityEngine.UI;
 using static NetworkGameManager;
 using static PlayerNetworkData;
 using static UnityEditor.Experimental.GraphView.GraphView;
+using static UnityEngine.CullingGroup;
 
 public class NetworkGameManager : NetworkBehaviour
 {
@@ -23,6 +24,7 @@ public class NetworkGameManager : NetworkBehaviour
     public enum UpgradeType {NULL, BULLETINCREASE1, BULLETINCREASE3, WEAPONUNLOCKSHOTGUN, WEAPONUNLOCKSNIPER, FIRERATEINCREASE, WEAPONUNLOCKSMG, INCREASESHOTGUNBULLET3 }
     public UpgradeType upgradeType1; //used in PlayerNetworkData to pass the current UpgradeType to the button
     public UpgradeType upgradeType2; //used in PlayerNetworkData to pass the current UpgradeType to the button
+
     List<UpgradeType> tier2Upgrades = new()
     {
         UpgradeType.BULLETINCREASE1,
@@ -37,14 +39,15 @@ public class NetworkGameManager : NetworkBehaviour
         UpgradeType.WEAPONUNLOCKSNIPER
     };
 
-    public gameState state;
+    public NetworkVariable<gameState> state;
 
-    private int scoreToWin = 20;
+    private int scoreToWin = 50;
     private bool gameOver;
 
-
+    [SerializeField] private GameObject backToLobbyButton;
+    [SerializeField] private GameObject MatchOverPanel;
     [SerializeField] private GameObject RoundOverPanel;
-    [SerializeField] private TMP_Text RoundOverText;
+    [SerializeField] private TMP_Text RoundStatText;
     [SerializeField] private TMP_Text SpectatorText;
     [SerializeField] private GameObject Chat;
     [SerializeField] private GameObject Leaderboard;
@@ -78,9 +81,15 @@ public class NetworkGameManager : NetworkBehaviour
 
     private void Start()
     {
+       
+    }
+    public void StartGame()
+    {
+        ChangeState(gameState.STARTGAME);
+
         playerNetwork = GetComponent<PlayerNetworkData>();
         timer = 0;
-        SetGameDisplay();
+        SetGameDisplayRpc();
         upgradeType1 = UpgradeType.NULL;
         upgradeType2 = UpgradeType.NULL;
     }
@@ -100,11 +109,6 @@ public class NetworkGameManager : NetworkBehaviour
     }
 
 
-
-    private void Awake()
-    {
-
-    }
     private void OnEnable()
     {
         if (NetworkManager.Singleton == null) return;
@@ -121,18 +125,26 @@ public class NetworkGameManager : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+       
         timeRemaining.OnValueChanged += OnTimerValueChanged;
+        state.OnValueChanged += OnStateChanged;
+
     }
 
     public override void OnNetworkDespawn()
     {
+
         timeRemaining.OnValueChanged -= OnTimerValueChanged;
+        state.OnValueChanged -= OnStateChanged;
     }
 
     private void OnTimerValueChanged(float previousValue, float newValue)
     {
         UpdateGameDisplay();
     }
+  
+
+
 
     private void OnPlayerConnected(ulong clientId)
     {
@@ -154,7 +166,9 @@ public class NetworkGameManager : NetworkBehaviour
         }
 
     }
-    private void SetGameDisplay()
+
+    [Rpc(SendTo.Everyone)]
+    private void SetGameDisplayRpc()
     {
         timer = 0;
         if (IsServer)
@@ -177,6 +191,8 @@ public class NetworkGameManager : NetworkBehaviour
         if (WaitingForOthersPanel != null)
          ToggleWaitingPanel(false);
 
+        if(backToLobbyButton != null)
+        backToLobbyButton.SetActive(false);
         upgradesGenerated = false;
         roundJustStarted = true;
         hasChosenUpgrade = false;
@@ -194,18 +210,18 @@ public class NetworkGameManager : NetworkBehaviour
 
         if (Keyboard.current.lKey.wasPressedThisFrame)
         {
-            Debug.Log("Current Game State: " + state);
+            Debug.Log("Current Game State: " + state.Value);
         }
     
 
-        if (state == gameState.GAMEINPROGRESS)
+        if (IsServer && state.Value == gameState.GAMEINPROGRESS) //only server deals with Coutdown
         {
             RoundCountDown();
         }
 
-        if(IsServer && state == gameState.ROUNDOVER && CheckEveryoneUpgraded())
+        if(IsServer && state.Value == gameState.ROUNDOVER && CheckEveryoneUpgraded())
         {
-            ChangeGameStateRpc(gameState.STARTGAME);
+            ChangeState(gameState.STARTGAME);
             return;
         }
 
@@ -251,16 +267,13 @@ public class NetworkGameManager : NetworkBehaviour
         {
 
             timer = 0f;
-            if (IsServer) { //only server should change time
             timeRemaining.Value--;
-            }
-            
-
+         
         }
 
         if (timeRemaining.Value <= 0)
         {
-            ChangeGameStateRpc(gameState.ROUNDOVER);
+            ChangeState(gameState.ROUNDOVER);
         }
     }
 
@@ -274,22 +287,26 @@ public class NetworkGameManager : NetworkBehaviour
 
     }
 
-    [Rpc(SendTo.Everyone)]
-    private void ChangeGameStateRpc(gameState gamestate)
+    private void OnStateChanged(gameState previousValue, gameState newValue)
     {
-        ChangeGameState(gamestate);
+        ChangeGameState(newValue);
+    }
+    private void ChangeState(gameState newValue) //Triggers OnStateChanged
+    {
+        if (!IsServer) return;
+        state.Value = newValue;
     }
 
     private void ChangeGameState(gameState gamestate)
     {
-        state = gamestate;
-
-        switch (state)
+      
+        switch (state.Value)
         {
             case gameState.ROUNDOVER:
                 TimeText.text = "";
+
                 if (!IsServer) return;
-               
+             
                 TurnOffGamePlayUI();
                 CalculatePlayerRanks();
                 DisplayRoundOverUI();
@@ -298,30 +315,18 @@ public class NetworkGameManager : NetworkBehaviour
 
             case gameState.GAMEINPROGRESS:
 
-                if (currentPlayers == null) return;
-
-                //this doesnt work -->>>
-                if (roundJustStarted) 
-                {
-                    foreach (PlayerNetworkData player in currentPlayers) //set kills and deaths to 0 when transitioning from lobby to game
-                    {
-                        player.damageCount.Value = 0;
-                        player.deathCount.Value = 0;
-
-                    }
-                    roundJustStarted = false;
-                }
-
+                
                 break;
 
             case gameState.STARTGAME:
 
-                if(IsServer) ResetGame();
+                ResetGame();
 
-                SetGameDisplay();
-
+                SetGameDisplayRpc();
+             
                 //after setting everything up, game in progress
-                state = gameState.GAMEINPROGRESS;
+                
+                ChangeState(gameState.GAMEINPROGRESS);
 
 
                 break;
@@ -334,7 +339,7 @@ public class NetworkGameManager : NetworkBehaviour
 
             case gameState.MATCHOVER:
                 TurnOffGamePlayUI();
-                
+                DisplayMatchOverRpc();
                 DisplayRoundOverUI();
                 break;
         }
@@ -350,18 +355,35 @@ public class NetworkGameManager : NetworkBehaviour
 
     }
 
+
+    public void ReturnToLobby()
+    {
+        
+    }
     private void DisplayRoundOverUI()
     {
        
         RoundOverPanel.SetActive(true); //Server Side (waiting for players to finish upgrades)
     }
 
+    [Rpc(SendTo.Everyone)]
+    private void DisplayMatchOverRpc()
+    {
+
+        RoundOverPanel.SetActive(true); //Server Side (waiting for players to finish upgrades)
+
+        if(IsServer)
+        {
+            backToLobbyButton.SetActive(true);
+        }
+    }
+
     private void CalculatePlayerRanks()
     {
         if (upgradesGenerated) return;
 
-        
-        RoundOverText.text = "";
+
+        RoundStatText.text = ""; 
 
         for (int i = 0; i < rankedPlayers.Count; i++)
         {
@@ -374,15 +396,22 @@ public class NetworkGameManager : NetworkBehaviour
             if (IsServer)
             {
                 player.Placement.Value = i + 1;
+                player.Score.Value += score;
             }
 
-            RoundOverText.text += $"{i + 1}. {player.PlayerName.Value}({score}) \n"; 
+            RoundStatText.text += $"{i + 1}. {player.PlayerName.Value}({score}) \n"; // Server displays this
 
           
 
             if (player.Score.Value >= 15) //network Variable score is for overall score, local varaible score is for currentRound score
             {
-                state = gameState.MATCHOVER;
+                ChangeState(gameState.MATCHOVER);
+
+                //reset player Data
+                player.ownedUpgrades.Clear();
+                player.currentTier.Value = UpgradeTier.tier0;
+                player.hasChosenUpgrade.Value = false;
+
                 break;
             }
       
@@ -422,9 +451,14 @@ public class NetworkGameManager : NetworkBehaviour
     {
         List<UpgradeType> available = new List<UpgradeType>(tier2Upgrades); // New list that only has the tier 2 upgrades 
 
-        foreach (UpgradeType owned in player.ownedUpgrades) //if tier 2 upgrade not owned by player, add them to the available list
+        Debug.Log("Owned upgrades:");
+        Debug.Log("Player:" + player.ownedUpgrades);
+        Debug.Log("Player owns this many upgrades:" + player.ownedUpgrades.Count); 
+        foreach (int ownedUpgrade in player.ownedUpgrades) // remove the upgrades that are in the ownedUpgrades list from the availability list so they cant be chosen again
         {
-            available.Remove(owned);
+            UpgradeType upgrade = (UpgradeType)ownedUpgrade;
+            Debug.Log(upgrade);
+            available.Remove(upgrade);
         }
         return available;
     }
@@ -433,8 +467,9 @@ public class NetworkGameManager : NetworkBehaviour
     {
         List<UpgradeType> available = new List<UpgradeType>(tier3Upgrades); // New list that only has the tier 2 upgrades 
 
-        foreach (UpgradeType owned in player.ownedUpgrades) //if tier 2 upgrade not owned by player, add them to the available list
+        foreach (int ownedUpgrade in player.ownedUpgrades) // remove the upgrades that are in the ownedUpgrades list from the availability list so they cant be chosen again
         {
+            UpgradeType owned = (UpgradeType)ownedUpgrade;
             available.Remove(owned);
         }
         return available;
@@ -442,9 +477,8 @@ public class NetworkGameManager : NetworkBehaviour
 
     private void GenerateUpgradeChoices(PlayerNetworkData player, List<UpgradeType> availableUpgrades)
     {
-        //choices = random available upgrade
-
-        if (availableUpgrades.Count <= 0)// if no more upgrades are available, just set it to nothing
+        
+       if (availableUpgrades.Count <= 0)// if no more upgrades are available, just set it to nothing
         {
             player.UpgradeChoice1.Value = UpgradeType.NULL;
             player.UpgradeChoice2.Value = UpgradeType.NULL;
@@ -454,7 +488,6 @@ public class NetworkGameManager : NetworkBehaviour
         var random = new System.Random();
         UpgradeType choice1 = availableUpgrades[random.Next(availableUpgrades.Count)];
 
-       
         availableUpgrades.Remove(choice1); //makes sure button 2 isnt the same upgrade as button 1
 
         UpgradeType choice2 = availableUpgrades[random.Next(availableUpgrades.Count)];
@@ -470,27 +503,29 @@ public class NetworkGameManager : NetworkBehaviour
 
     public void Button1Pressed()
     {
-        CheckEveryoneUpgraded(); 
 
-        UpgradeChanges upgradeChanges = FindAnyObjectByType<UpgradeChanges>();
-     
-        upgradeChanges.SelectUpgradeRpc(upgradeType1);
+       
+
+        localPlayer.SelectUpgradeRpc(upgradeType1);
+
+        localPlayer.PlayerUpgradedRpc(); //Make everyone know the player has selected an upgrade
+
         ToggleUpgradePanel(false);
         ToggleWaitingPanel(true);
-
-        localPlayer.PlayerUpgradedRpc(); //Make everyone know player has selected an upgrade
 
     }
+
     public void Button2Pressed()
     {       
-        CheckEveryoneUpgraded();
+    
+        localPlayer.SelectUpgradeRpc(upgradeType2);
 
-        UpgradeChanges upgradeChanges = FindAnyObjectByType<UpgradeChanges>();
-        upgradeChanges.SelectUpgradeRpc(upgradeType2);
+        localPlayer.PlayerUpgradedRpc(); //Make everyone know the player has selected an upgrade
+
         ToggleUpgradePanel(false);
         ToggleWaitingPanel(true);
 
-        localPlayer.PlayerUpgradedRpc(); //Make everyone know player has selected an upgrade
+       
     }
 
  
@@ -547,6 +582,7 @@ public class NetworkGameManager : NetworkBehaviour
 
             player.damageCount.Value = 0; //Set important values to 0
             player.deathCount.Value = 0;
+            player.Health.Value = 100;
 
             player.TeleportPlayerRpc(spawnPoint.position); //Set them to a random spawnPoint
              

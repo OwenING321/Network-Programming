@@ -383,7 +383,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1264701972
+  GlobalObjectIdHash: 3387479770
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -411,7 +411,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerNetworkData
   ShowTopMostFoldoutHeaderGroup: 1
+  currentTier:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  ownedUpgrades:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
   playerInfoText: {fileID: 2065250026577662491}
+  playerScoreText: {fileID: 0}
+  playerHealthBarText: {fileID: 0}
+  healthBar: {fileID: 0}
+  currentSpectatedPlayer: {fileID: 0}
+  playerState:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
   PlayerName:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
@@ -494,7 +512,32 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+  deathCount:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  damageCount:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  Placement:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  CurrentSkinIndex:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
   isReady:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  hasChosenUpgrade:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
@@ -524,8 +567,19 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+  UpgradeChoice1:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  UpgradeChoice2:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
   respawnDelay: 2
   playerVisual: {fileID: 7764702575943801750}
+  availableSkins: []
   localPlayerMarker: {fileID: 2202630040834938318}
 --- !u!50 &2607114014340899673
 Rigidbody2D:
@@ -665,10 +719,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerWeapon
   ShowTopMostFoldoutHeaderGroup: 1
-  projectilePrefab: {fileID: -573378842855118737, guid: c24ec8d3c7cb9214a934d62660e68a1a, type: 3}
+  pistolBulletPrefab: {fileID: 0}
+  ShotGunBulletPrefab: {fileID: 0}
+  SniperBulletPrefab: {fileID: 0}
+  SMGbulletPrefab: {fileID: 0}
   firePoint: {fileID: 2376813262512265162}
   gunFlash: {fileID: 739060546912026319}
   predictedProjectilePrefab: {fileID: 8867072114888511579, guid: ea967b4690d39aa429a07bbd820dd594, type: 3}
+  canShoot:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!1 &2202630040834938318
 GameObject:
   m_ObjectHideFlags: 0

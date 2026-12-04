@@ -1,6 +1,7 @@
 using System.ComponentModel.Design.Serialization;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerController : NetworkBehaviour
 {
@@ -27,7 +28,7 @@ public class PlayerController : NetworkBehaviour
         controls = new PlayerControls();
         rb = GetComponent<Rigidbody2D>();
         playerData = GetComponent<PlayerNetworkData>();
-       
+      
     }
 
     private void OnEnable()
@@ -44,6 +45,11 @@ public class PlayerController : NetworkBehaviour
     {
         if (!IsOwner) return;
 
+        if (Keyboard.current.lKey.wasPressedThisFrame)
+        {
+            Debug.Log("Controller Says:" + gameManager.state.Value);
+        }
+           
         // check inputs 
         moveInput = controls.Player.Move.ReadValue<Vector2>();
         isSprinting = controls.Player.Sprint.IsPressed();
