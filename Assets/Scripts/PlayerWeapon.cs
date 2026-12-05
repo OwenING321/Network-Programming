@@ -3,6 +3,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using static PlayerNetworkData;
 public class PlayerWeapon : NetworkBehaviour
 {
@@ -38,6 +39,7 @@ public class PlayerWeapon : NetworkBehaviour
     private int SMGmaxAmmo;
     private int pistolMaxAmmo;
     private Quaternion bulletOffsetAngle;
+    private NetworkGameManager gameManager;
 
     private enum GunType { PISTOL, SHOTGUN, SNIPER, SMG };
     private GunType gunType;
@@ -52,6 +54,7 @@ public class PlayerWeapon : NetworkBehaviour
         projectileData = GetComponent<NetworkProjectile>();
 
         canShoot.Value = true;
+
         numOfBulletsInShotgun = 5;//numOfBullets = many bullets are shot per shot  
         numOfBulletsInPistol = 1;
         numOfBulletsInSniper = 1;
@@ -73,6 +76,7 @@ public class PlayerWeapon : NetworkBehaviour
     {
         if (IsOwner)
             controls.Player.Enable();
+        SceneManager.sceneLoaded += OnSceneLoaded;
 
     }
 
@@ -80,13 +84,22 @@ public class PlayerWeapon : NetworkBehaviour
     {
         if (IsOwner)
             controls.Player.Disable();
+        SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+       
+        gameManager = FindFirstObjectByType<NetworkGameManager>();
+      
+    }
     private void Update()
     {
         if (!IsOwner) return;
         if (!playerData.isAlive.Value) return;
         if (playerData == null) return;
+        if (gameManager == null) return;
+        if (gameManager.state.Value != NetworkGameManager.gameState.GAMEINPROGRESS) return; //stops gunfire if not playing / in Lobby
 
         GunController();
 

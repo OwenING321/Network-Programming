@@ -2,6 +2,7 @@ using System.ComponentModel.Design.Serialization;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PlayerController : NetworkBehaviour
 {
@@ -21,35 +22,34 @@ public class PlayerController : NetworkBehaviour
     private Rigidbody2D rb;
     private Vector2 mouse;
 
-
+    private NetworkGameManager gameManager;
 
     private void Awake()
     {
         controls = new PlayerControls();
         rb = GetComponent<Rigidbody2D>();
         playerData = GetComponent<PlayerNetworkData>();
-      
+       
+
     }
 
     private void OnEnable()
     {
         controls.Player.Enable();
+      
     }
 
     private void OnDisable()
     {
         controls.Player.Disable();
+      
     }
+
 
     private void Update()
     {
         if (!IsOwner) return;
 
-        if (Keyboard.current.lKey.wasPressedThisFrame)
-        {
-            Debug.Log("Controller Says:" + gameManager.state.Value);
-        }
-           
         // check inputs 
         moveInput = controls.Player.Move.ReadValue<Vector2>();
         isSprinting = controls.Player.Sprint.IsPressed();
@@ -84,6 +84,7 @@ public class PlayerController : NetworkBehaviour
 
     }
 
+   
     private void FixedUpdate()
     {
         if (!IsOwner) return;

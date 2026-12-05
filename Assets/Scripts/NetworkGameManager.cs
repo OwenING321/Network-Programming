@@ -41,7 +41,7 @@ public class NetworkGameManager : NetworkBehaviour
 
     public NetworkVariable<gameState> state;
 
-    private int scoreToWin = 50;
+    private float scoreToWin = 20f;
     private bool gameOver;
 
     [SerializeField] private GameObject backToLobbyButton;
@@ -70,8 +70,7 @@ public class NetworkGameManager : NetworkBehaviour
     public bool RoundStarted => roundStarted;
     private List<PlayerNetworkData> rankedPlayers;
     private bool upgradesGenerated;
-    private bool hasChosenUpgrade;
-
+    private bool isServerInLobby;
     [SerializeField] public GameObject UpgradePanel;
     [SerializeField] public GameObject WaitingForOthersPanel;
     [SerializeField] private TMP_Text tierText; //used when choosing Upgrade
@@ -81,7 +80,7 @@ public class NetworkGameManager : NetworkBehaviour
 
     private void Start()
     {
-       
+        isServerInLobby = false;
     }
     public void StartGame()
     {
@@ -195,7 +194,7 @@ public class NetworkGameManager : NetworkBehaviour
         backToLobbyButton.SetActive(false);
         upgradesGenerated = false;
         roundJustStarted = true;
-        hasChosenUpgrade = false;
+        //hasChosenUpgrade = false;
 
         if (TimeText == null) return;
         string timeStatus = $"Round over in: {timeRemaining.Value}";
@@ -358,25 +357,29 @@ public class NetworkGameManager : NetworkBehaviour
 
     public void ReturnToLobby()
     {
+        if (!IsServer) return;
         
-    }
-    private void DisplayRoundOverUI()
-    {
-       
-        RoundOverPanel.SetActive(true); //Server Side (waiting for players to finish upgrades)
+        NetworkManager.SceneManager.LoadScene("Lobby", LoadSceneMode.Single);          
+      
     }
 
     [Rpc(SendTo.Everyone)]
     private void DisplayMatchOverRpc()
     {
 
-        RoundOverPanel.SetActive(true); //Server Side (waiting for players to finish upgrades)
+        RoundOverPanel.SetActive(true);
 
-        if(IsServer)
-        {
-            backToLobbyButton.SetActive(true);
-        }
+        if (!IsServer) return;
+        backToLobbyButton.SetActive(true);
+
     }
+
+    private void DisplayRoundOverUI()
+    {
+       
+        RoundOverPanel.SetActive(true); //Server Side (waiting for players to finish upgrades)
+    }
+
 
     private void CalculatePlayerRanks()
     {
@@ -403,7 +406,7 @@ public class NetworkGameManager : NetworkBehaviour
 
           
 
-            if (player.Score.Value >= 15) //network Variable score is for overall score, local varaible score is for currentRound score
+            if (player.Score.Value >= scoreToWin) //network Variable score is for overall score, local varaible score is for currentRound score
             {
                 ChangeState(gameState.MATCHOVER);
 

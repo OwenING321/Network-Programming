@@ -382,17 +382,13 @@ public class PlayerNetworkData : NetworkBehaviour
             case UpgradeTier.tier2:
                 TierTwoUpgrades();
                
-                gameManager.ToggleUpgradePanel(true, Placement.Value, newValue);
                 break;
 
             case UpgradeTier.tier3:
                 TierThreeUpgrades();
-                
-                gameManager.ToggleUpgradePanel(true, Placement.Value, newValue);
+        
                 break;
         }
-
-        
         
     }
 
@@ -689,32 +685,28 @@ public class PlayerNetworkData : NetworkBehaviour
 
     private void TierOneUpgrades()
     {
-        Debug.Log("winner");
-
+       
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
-        var player = networkGameManager.localPlayer;
-        PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
-        playerWeapon.canShoot.Value = false;
+
+    
         networkGameManager.ToggleUpgradePanel(false);
-        networkGameManager.ToggleWaitingPanel(true);
+        networkGameManager.ToggleWaitingPanel(true); //no upgrades for 1st
 
     }
     private void TierTwoUpgrades()
     {
-        Debug.Log("2ND WINNER");
+
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
-        var player = networkGameManager.localPlayer;
-        PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
-        playerWeapon.canShoot.Value = false;
+      
+     
         networkGameManager.ToggleUpgradePanel(true, Placement.Value, currentTier.Value);
 
     }
     private void TierThreeUpgrades()
     {
         NetworkGameManager networkGameManager = FindAnyObjectByType<NetworkGameManager>();
-        var player = networkGameManager.localPlayer;
-        PlayerWeapon playerWeapon = player.GetComponent<PlayerWeapon>();
-        playerWeapon.canShoot.Value = false;
+     
+      
         networkGameManager.ToggleUpgradePanel(true, Placement.Value, currentTier.Value);
     }
     private void Respawn()
