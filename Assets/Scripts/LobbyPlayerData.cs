@@ -7,9 +7,12 @@ using UnityEngine;
 
 public enum MapVote
 {
-    NONE,
     MAP1,
-    MAP2
+    MAP2,
+    MAP3,
+    MAP4,
+
+    NULL
 }
     public struct LobbyPlayerData : INetworkSerializable, IEquatable<LobbyPlayerData>
     {
@@ -34,15 +37,12 @@ public enum MapVote
             this.hasVoted = voted;
 
         currentSkinIndex = 0;
-        vote = MapVote.NONE;
+        vote = MapVote.NULL;
         score = 0;
         kills = 0;
         deaths = 0;
         SessionID = "";
  
-
-
-
     }
         public void NetworkSerialize<T> (BufferSerializer<T> serializer) where T : IReaderWriter
         {

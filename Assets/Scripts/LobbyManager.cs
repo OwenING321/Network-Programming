@@ -29,11 +29,14 @@ public class LobbyManager : NetworkBehaviour
     public NetworkList<LobbyPlayerData> players;
     private bool isStarting = false;
 
- 
+    private int[] mapVotes = new int[4]; //how many maps there are
 
-    private int MapOneVoteCounter = 0;
-    private int MapTwoVoteCounter = 0;
-    public bool playerCountChecked = false;
+    private string[] mapNames =
+     {
+        "Map 1", "Map 2", "Map 3", "Map 4"    
+    };
+
+     public bool playerCountChecked = false;
 
 
     private void Awake()
@@ -232,7 +235,7 @@ public class LobbyManager : NetworkBehaviour
     // Update is called once per frame
     void Update()
     {
-       
+        if (!IsSpawned) return;
         LobbyController();
 
         if (Input.GetKeyDown(KeyCode.P))
@@ -313,8 +316,9 @@ public class LobbyManager : NetworkBehaviour
                 break;
                
 
-            case LobbyState.PICKINGMAP: 
+            case LobbyState.PICKINGMAP:
 
+                if (!IsSpawned) return;
                  SendMapVoteRPC();
 
                 break;
@@ -324,18 +328,22 @@ public class LobbyManager : NetworkBehaviour
 
                 if (IsServer)
                 {
-                    string gameScene = " ";
+                    int winningMapIndex = 0;
 
-                    if (MapOneVoteCounter >= MapTwoVoteCounter) //if tie or win, defualt map
+                    //Find map with most votes
+
+                    for (int i = 0; i < mapVotes.Length; i++)
                     {
-                        gameScene = "GrassMap";
+                        if (mapVotes[i] > mapVotes[winningMapIndex])
+                        {
+                            winningMapIndex = i;
+                        }
 
                     }
-                    if (MapOneVoteCounter < MapTwoVoteCounter)
-                    {
-                        gameScene = "GrassMap 2";
-                    }
-    
+
+                    //Find Name of Scene 
+                    string gameScene = mapNames[winningMapIndex];
+
                     NetworkGameManager networkGame = FindFirstObjectByType<NetworkGameManager>();
 
                     if(networkGame == null)
@@ -367,8 +375,17 @@ public class LobbyManager : NetworkBehaviour
     {
         VoteMapRPC(MapVote.MAP2);
     }
+    public void VoteMap3() //Connected to Map1 button
+    {
+        VoteMapRPC(MapVote.MAP3);
+    }
 
-   
+    public void VoteMap4() //Connected to Map2 button
+    {
+        VoteMapRPC(MapVote.MAP4);
+    }
+
+
     public void Disconnect()
     {
         if (IsServer) return;
@@ -424,10 +441,8 @@ public class LobbyManager : NetworkBehaviour
 
          players[i] = player; //refresh player data
 
-         if (mapVote == MapVote.MAP1) MapOneVoteCounter++;
-           
-         if (mapVote == MapVote.MAP2) MapTwoVoteCounter++;
-         
+        mapVotes[(int)mapVote]++; //Add 1 to whatever map was voted by player
+
     }
 
     private bool EveryoneHasVoted()

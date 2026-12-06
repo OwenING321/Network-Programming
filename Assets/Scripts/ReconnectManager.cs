@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
+using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.SocialPlatforms.Impl;
@@ -25,13 +27,6 @@ public class ReconnectManager : MonoBehaviour
         }
     }
 
-    private void OnEnable()
-    {
-    }
-
-    private void OnDisable()
-    {
-    }
 
 
     /// Called when a player disconnects.
@@ -73,18 +68,13 @@ public class ReconnectManager : MonoBehaviour
 
         if (restored) //if a saved session is found
         {
-            Debug.Log($"FOUND SAVED PLAYER: {player.name}");
-            Debug.Log($"REGISTERING NAME {requestedName}");
             if (player.name == "")
                 player.name = GetPlayerName(requestedName, clientId);
 
             player.clientId = clientId;
         }
-        else
+        else //if a saved session isnt found
         {
-            Debug.Log("NO SAVED PLAYER FOUND");
-            Debug.Log($"REGISTERING NAME {requestedName}");
-
             player = new LobbyPlayerData(GetPlayerName(requestedName, clientId).ToString(), false, clientId, false) //no player was found, create temp data
             {
                 SessionID = sessionId
@@ -105,12 +95,21 @@ public class ReconnectManager : MonoBehaviour
             savedSessions.Remove(sessionId);
         }
 
+   
         if (lobbyManager == null) //if not in lobby, join via networkGameManager
         {
-            NetworkGameManager networkManager = FindFirstObjectByType<NetworkGameManager>();
+            StartCoroutine(PauseBefore(clientId, sessionId, requestedName));  
+        }
+    }
 
-            if (networkManager != null)
-                networkManager.RegisterPlayerMidGame(clientId, sessionId, requestedName);
+    private IEnumerator PauseBefore(ulong clientId, FixedString64Bytes sessionId, FixedString64Bytes requestedName)
+    {
+        yield return new WaitForSeconds(1f);
+        NetworkGameManager networkManager = FindFirstObjectByType<NetworkGameManager>();
+
+        if (networkManager != null)
+        {
+            networkManager.RegisterPlayerMidGame(clientId, sessionId, requestedName);
         }
     }
 

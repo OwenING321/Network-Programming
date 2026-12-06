@@ -59,8 +59,10 @@ public class NetworkProjectile : NetworkBehaviour
         if (enemy != null)
         {
             bool killedEnemy = enemy.TakeDamage(damage);
+
             PlayerNetworkData shooter = FindShooter();
-            if (shooter != null)
+
+            if (shooter != null && shooter.isAlive.Value == true)
             {
                 shooter.AddScore(0.1f);
                 if (killedEnemy)

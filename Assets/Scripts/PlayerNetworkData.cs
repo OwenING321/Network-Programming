@@ -106,14 +106,12 @@ public class PlayerNetworkData : NetworkBehaviour
         if(IsOwner && !hasRecievedName) 
         {
             string requestedName = SessionData.Instance.playerName;
-            NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-            MenuManager menuManager = GetComponent<MenuManager>();
             
-
             if (string.IsNullOrWhiteSpace(requestedName))
             {
                 requestedName = SessionData.Instance != null ? SessionData.Instance.playerName : $"Player {OwnerClientId}"; //name or player id
             }
+
             PlayerJoinRpc(new FixedString64Bytes(SessionData.Instance.sessionId), new FixedString64Bytes(requestedName));
 
             hasRecievedName = true;
@@ -174,6 +172,8 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
         ApplySkin(CurrentSkinIndex.Value);
+
+        AssignLocalPlayer();
     }
 
     public override void OnNetworkDespawn()
@@ -198,8 +198,17 @@ public class PlayerNetworkData : NetworkBehaviour
         hasChosenUpgrade.OnValueChanged -= OnBoolValueChanged;
     }
 
+    private void AssignLocalPlayer() //Players spawn at different times, so whenever a player spawns, this is called to make the server know which player belongs to which local client
+    {
+        if (IsOwner)
+        {
+            NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
 
+            if (gameManager != null)
+                gameManager.localPlayer = this; // manager knows which player belongs to local client
+        }
 
+    }
     private void OnSkinChanged(int previousIndex, int newIndex)
     {
         ApplySkin(newIndex);
@@ -295,34 +304,19 @@ public class PlayerNetworkData : NetworkBehaviour
         Debug.Log($"Unity sceneLoaded: {scene.name}, mode={mode}");
 
         if (!IsOwner) return;
-        
 
-            SetCamera();
+            SetCamera();  
 
-            NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
-            MenuManager menuManager = GetComponent<MenuManager>();
-          
+          if (scene.name == "Lobby") return; // The lobby name RPC already sets the lobby list name.
 
+        AssignLocalPlayer();
 
-            if (scene.name == "Lobby")
-                return; // The lobby name RPC already sets the lobby list name.
-
-         
-            gameManager.localPlayer = this; // manager knows which player belongs to local client
+        if (IsServer)
+        {
+            transform.position = new Vector3(5, 0, 0f);
+        }
 
 
-            string requestedName = SessionData.Instance.playerName;
-
-            if (string.IsNullOrWhiteSpace(requestedName))
-
-                requestedName = SessionData.Instance != null ? SessionData.Instance.playerName : $"Player {OwnerClientId}"; //name or player id
-
-            if (IsServer)
-            {
-                transform.position = new Vector3(5, 0, 0f);
-            }
-
-        
     }
 
     public void SetPlaying()
@@ -371,7 +365,7 @@ public class PlayerNetworkData : NetworkBehaviour
     private void OnTierChanged(UpgradeTier previousValue, UpgradeTier newValue) 
     {
         if (!IsOwner) return;
-        NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
+      
         switch (newValue)
         {
             
@@ -619,6 +613,7 @@ public class PlayerNetworkData : NetworkBehaviour
     public void PlayerJoinRpc(FixedString64Bytes sessionId, FixedString64Bytes requestedName, RpcParams rpcParams = default)
     {
         if (ReconnectManager.Instance == null) return;
+        Debug.Log("Attempting to register player session!");
         ReconnectManager.Instance.RegisterPlayerSession(rpcParams.Receive.SenderClientId, sessionId, requestedName); //register player data
      
     }

@@ -27,12 +27,6 @@ public class LobbyUI : MonoBehaviour
 
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
-
     private void OnEnable()
     {
         if (LobbyManager.Instance != null)

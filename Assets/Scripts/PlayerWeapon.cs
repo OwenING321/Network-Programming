@@ -53,22 +53,16 @@ public class PlayerWeapon : NetworkBehaviour
         playerData = GetComponent<PlayerNetworkData>();
         projectileData = GetComponent<NetworkProjectile>();
 
-        canShoot.Value = true;
-
         numOfBulletsInShotgun = 5;//numOfBullets = many bullets are shot per shot  
         numOfBulletsInPistol = 1;
         numOfBulletsInSniper = 1;
-        isShotgunUnlocked.Value = false;
-        isSniperUnlocked.Value = false;
-        isSMGUnlocked.Value = false;
+
+    
         sniperMaxAmmo = 6;
         shotGunMaxAmmo = 50;
         SMGmaxAmmo = 100;
         pistolMaxAmmo = 40;
-   
-       
-        SwitchGun(GunType.PISTOL);
-
+ 
     }
 
 
@@ -78,8 +72,27 @@ public class PlayerWeapon : NetworkBehaviour
             controls.Player.Enable();
         SceneManager.sceneLoaded += OnSceneLoaded;
 
+        if (IsServer) // only server can write networkVariables
+        {
+            isShotgunUnlocked.Value = false;
+            isSniperUnlocked.Value = false;
+            isSMGUnlocked.Value = false;
+
+            canShoot.Value = true;
+            SwitchGun(GunType.PISTOL);
+
+        }
+        GetGameManager();
+
     }
 
+    private void GetGameManager()
+    {
+        if (gameManager != null) return;
+
+         gameManager = FindFirstObjectByType<NetworkGameManager>();
+
+    }
     public override void OnNetworkDespawn()
     {
         if (IsOwner)
@@ -89,9 +102,7 @@ public class PlayerWeapon : NetworkBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-       
-        gameManager = FindFirstObjectByType<NetworkGameManager>();
-      
+        GetGameManager();
     }
     private void Update()
     {
@@ -105,7 +116,6 @@ public class PlayerWeapon : NetworkBehaviour
 
         if (controls.Player.Fire.IsPressed())
         {
-        
             RequestFireRpc(); //wanna do something? check with the server.
         }
     }
@@ -215,6 +225,7 @@ public class PlayerWeapon : NetworkBehaviour
 
         Vector3 firePos = firePoint.transform.position; //get the player details to prevent client-side interference
         Quaternion fireRot = firePoint.transform.rotation;
+
         bulletOffsetAngle = fireRot; //seperate version of fireRot for different weapons
 
         if (playerData.Ammo.Value < 1) return; // no ammo no shooting unc
@@ -227,7 +238,7 @@ public class PlayerWeapon : NetworkBehaviour
 
         if (gunType == GunType.PISTOL)
         {
-            StartCoroutine(ShootPistol(firePos, fireRot));
+            StartCoroutine(ShootPistol(firePos));
         }
         if (gunType == GunType.SHOTGUN)
         {
@@ -256,7 +267,7 @@ public class PlayerWeapon : NetworkBehaviour
 
        
     }
-    private IEnumerator ShootPistol(Vector3 firePos, Quaternion fireRot)
+    private IEnumerator ShootPistol(Vector3 firePos)
     {
 
         for (int i = 0; i < bulletCount; i++)

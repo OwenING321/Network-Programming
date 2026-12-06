@@ -12,11 +12,11 @@ public class ChatManager : NetworkBehaviour
 
 
     [SerializeField] private ChatMessage chatMesagePrefab;
-    [SerializeField] public CanvasGroup chatContent;
+    [SerializeField] private CanvasGroup chatContent;
     [SerializeField] private TMP_InputField chatInput;
-    private string playername;
+     private string playername;
 
-    private PlayerNetworkData playerNetworkData;
+     private PlayerNetworkData playerNetworkData;
 
 
     void Awake()

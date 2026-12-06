@@ -10,15 +10,6 @@ public class MenuManager : NetworkBehaviour
     [SerializeField] private TMP_InputField playerNameInput;
     [SerializeField] private string sceneName = " ";
 
-  //  [SerializeField] private GameObject serverSide;
-  //  [SerializeField] private GameObject clientSide;
-
-
-
-    private void Awake()
-    {
-     
-    }
 
     public void StartServer() //server POV
     {
@@ -36,16 +27,10 @@ public class MenuManager : NetworkBehaviour
     {
         //if game isnt currently running
 
-
         SessionData.Instance.playerName = playerNameInput.text;
 
         NetworkManager.Singleton.StartClient(); //start client
 
-     
-        //if game is running, load ("GameScene") as spectator (STATE)
     }
-
-   
-
 
 }

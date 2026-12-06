@@ -68,7 +68,9 @@ public class UpgradeChanges : MonoBehaviour
                 break;
         }
     }
-    private void BulletIncreaseByOneInPistol() //BLUE PRINT
+
+
+    private void BulletIncreaseByOneInPistol() 
     {
 
         weapon.UpgradePistolRpc();
@@ -78,7 +80,7 @@ public class UpgradeChanges : MonoBehaviour
     private void BulletIncreaseByThreeInPistol()
     { 
         weapon.UpgradePistolRpc();
-        Debug.Log("BULLET++++!");
+        
 
         
     }
@@ -86,34 +88,34 @@ public class UpgradeChanges : MonoBehaviour
     private void BulletIncreaseBythreeInShotgun()
     {
         weapon.IncreaseShotgunBulletThreeRpc();
-        Debug.Log("BULETSHOTGUN+++!");
+        
         
     }
 
     private void WeaponUnlockShotgun()
     {
-        Debug.Log("UNLOCKSHOTUN!");
+       
         weapon.UnlockShotgunRpc();
         
     }
 
     private void WeaponUnlockSniper()
     {
-        Debug.Log("UNLOCK SNIPWER!");
+       
         weapon.UnlockSniperRpc();
         
     }
 
     private void WeaponUnlockSMG()
     {
-        Debug.Log("UNLOCK SMG!");
+       
         weapon.UnlockSMGRpc();
         
     }
 
     private void IncreaseFireRate()
     {
-        Debug.Log("UNLOCK FRIREG!");
+     
         weapon.IncreaseFirerateRpc();
        
     }
