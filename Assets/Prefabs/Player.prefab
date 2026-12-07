@@ -460,7 +460,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3306866106
+  GlobalObjectIdHash: 406261063
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -493,7 +493,10 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
-  ownedUpgrades: 
+  ownedUpgrades:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
   playerInfoText: {fileID: 2065250026577662491}
   playerScoreText: {fileID: 8179828383290770816}
   playerHealthBarText: {fileID: 5141237287716150036}
@@ -591,7 +594,12 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
-  killCount:
+  damageCount:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  Placement:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
@@ -602,6 +610,11 @@ MonoBehaviour:
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
   isReady:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  hasChosenUpgrade:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
@@ -643,7 +656,10 @@ MonoBehaviour:
     m_InternalValue: 0
   respawnDelay: 2
   playerVisual: {fileID: 7764702575943801750}
-  availableSkins: []
+  availableSkins:
+  - {fileID: 7482667652216324306, guid: b08f7cd104b04954689da5bddda59bcf, type: 3}
+  - {fileID: -2413806693520163455, guid: fa557b8a1ffb2cf4096cbc26ab8c4154, type: 3}
+  - {fileID: 7482667652216324306, guid: e2854c787746bbc458e382b0b5066af1, type: 3}
   localPlayerMarker: {fileID: 2202630040834938318}
 --- !u!50 &2607114014340899673
 Rigidbody2D:
@@ -790,7 +806,11 @@ MonoBehaviour:
   firePoint: {fileID: 2376813262512265162}
   gunFlash: {fileID: 739060546912026319}
   predictedProjectilePrefab: {fileID: 8867072114888511579, guid: ea967b4690d39aa429a07bbd820dd594, type: 3}
-  canShoot: 0
+  canShoot:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!1 &2202630040834938318
 GameObject:
   m_ObjectHideFlags: 0

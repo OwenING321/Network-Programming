@@ -11,7 +11,6 @@ public enum MapVote
     MAP2,
     MAP3,
     MAP4,
-
     NULL
 }
     public struct LobbyPlayerData : INetworkSerializable, IEquatable<LobbyPlayerData>
@@ -44,7 +43,7 @@ public enum MapVote
         SessionID = "";
  
     }
-        public void NetworkSerialize<T> (BufferSerializer<T> serializer) where T : IReaderWriter
+        public void NetworkSerialize<T> (BufferSerializer<T> serializer) where T : IReaderWriter //sync variables over network
         {
              serializer.SerializeValue(ref name);
              serializer.SerializeValue(ref isReady);
@@ -66,7 +65,6 @@ public enum MapVote
             kills == other.kills && deaths == other.deaths &&
             SessionID == other.SessionID && currentSkinIndex == other.currentSkinIndex;
          }
-
 
     }
 // REFERENCE:  https://discussions.unity.com/t/error-when-trying-to-add-a-struct-to-a-networklist/897263

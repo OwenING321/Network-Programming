@@ -47,9 +47,6 @@ public class LobbyManager : NetworkBehaviour
         }
 
         Instance = this;
-
-        Debug.Log(
-       $"Awake Scene:{SceneManager.GetActiveScene().name} " + $"ID:{GetInstanceID()}");
         
         if (players == null)
         {
@@ -110,6 +107,7 @@ public class LobbyManager : NetworkBehaviour
         if (!IsServer) return;
 
         FindOrAddPlayerIndex(clientId); //create or find player
+
         LobbyUI lobbyUI = FindFirstObjectByType<LobbyUI>();
         if (lobbyUI != null)
         {
@@ -118,13 +116,11 @@ public class LobbyManager : NetworkBehaviour
 
         StartCoroutine(CheckPlayer(clientId));
 
-        Debug.Log("[player connected through LobbyManager");
-        Debug.Log("player coiunt = " + players.Count);
     }
 
-    private IEnumerator CheckPlayer(ulong clientId) //wait a second to fully load client 
+    private IEnumerator CheckPlayer(ulong clientId) //when the client connects, if the voting sequence has begun, let him in on it
     {
-       yield return new WaitForSeconds(1f);
+       yield return new WaitForSeconds(0.3f);
 
         CheckPlayerState(clientId);
 
@@ -145,7 +141,7 @@ public class LobbyManager : NetworkBehaviour
                 {
                     if (lobbyState == LobbyState.STARTINGGAME)
                     {
-                        player.playerState.Value = PlayerNetworkData.PlayerState.SPECTATOR; //make him a spectator if the game is in progres
+                        player.playerState.Value = PlayerNetworkData.PlayerState.SPECTATOR; //make him a spectator if the game is in progress
                     }
                     else
                     {
@@ -165,7 +161,7 @@ public class LobbyManager : NetworkBehaviour
 
         if (i == -1) return; //if player not found return
 
-        ReconnectManager.Instance.SavePlayerData(players[i]);
+        ConnectManager.Instance.SavePlayerData(players[i]);
 
         players.Remove(players[i]); //remove player from that index
         LobbyUI lobbyUI = FindFirstObjectByType<LobbyUI>();
@@ -198,39 +194,6 @@ public class LobbyManager : NetworkBehaviour
         return players.Count - 1;
     }
 
-  
-    [Rpc(SendTo.Server)]
-
-    private void ChangeSkinRPC(int direction, RpcParams rpcParams = default)
-    {
-        ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
-
-        int i = FindPlayerIndex(senderClientId);
-
-        if (i == -1) return;
-
-        LobbyPlayerData player = players[i];
-
-        player.currentSkinIndex += direction;
-
-        if (player.currentSkinIndex >= availableSkins.Length)
-        {
-            player.currentSkinIndex = 0;
-        }
-        if(player.currentSkinIndex < 0)
-        {
-            player.currentSkinIndex = availableSkins.Length - 1;
-        }
-        players[i] = player; //update data 
-
-        if (NetworkManager.Singleton.ConnectedClients.TryGetValue(senderClientId, out NetworkClient client))
-        {
-            PlayerNetworkData playerNetworkData = client.PlayerObject?.GetComponent<PlayerNetworkData>();
-
-            if (playerNetworkData != null)
-                playerNetworkData.CurrentSkinIndex.Value = player.currentSkinIndex;
-        }
-    }
 
     // Update is called once per frame
     void Update()
@@ -238,20 +201,13 @@ public class LobbyManager : NetworkBehaviour
         if (!IsSpawned) return;
         LobbyController();
 
-        if (Input.GetKeyDown(KeyCode.P))
-        {
-            Debug.Log($"Players Count: {players.Count}");
-        }
-
         if (Input.GetKeyDown(KeyCode.J))
         {
-            Debug.Log($"Spawned: {IsSpawned}");
             ChangeSkinRPC(-1);
         }
 
         if (Input.GetKeyDown(KeyCode.L))
         {
-            Debug.Log($"Spawned: {IsSpawned}");
             ChangeSkinRPC(1);
         }
 
@@ -286,7 +242,39 @@ public class LobbyManager : NetworkBehaviour
 
     }
 
-    private bool PlayerChecker()
+    [Rpc(SendTo.Server)]
+    private void ChangeSkinRPC(int direction, RpcParams rpcParams = default)
+    {
+        ulong senderClientId = rpcParams.Receive.SenderClientId; //get the clientId of the player who sent the RPC
+
+        int i = FindPlayerIndex(senderClientId);
+
+        if (i == -1) return;
+
+        LobbyPlayerData player = players[i];
+
+        player.currentSkinIndex += direction;
+
+        if (player.currentSkinIndex >= availableSkins.Length) //cycle through skin index
+        {
+            player.currentSkinIndex = 0;
+        }
+        if (player.currentSkinIndex < 0)
+        {
+            player.currentSkinIndex = availableSkins.Length - 1;
+        }
+        players[i] = player; //update data 
+
+        if (NetworkManager.Singleton.ConnectedClients.TryGetValue(senderClientId, out NetworkClient client))
+        {
+            PlayerNetworkData playerNetworkData = client.PlayerObject?.GetComponent<PlayerNetworkData>();
+
+            if (playerNetworkData != null)
+                playerNetworkData.CurrentSkinIndex.Value = player.currentSkinIndex; //sync players skin to networked player object
+        }
+    }
+
+    private bool PlayerChecker() //checks if everyone is ready
     {
         if (players.Count <= 1) return false;
 
@@ -295,9 +283,7 @@ public class LobbyManager : NetworkBehaviour
             if (!player.isReady) return false;
         }
         
-
         return true;
-    
     }
     private void SwitchLobbyState(LobbyState state)
     {
@@ -326,7 +312,7 @@ public class LobbyManager : NetworkBehaviour
 
             case LobbyState.STARTINGGAME:
 
-                if (IsServer)
+                if (IsServer) //only server should have scene-authority
                 {
                     int winningMapIndex = 0;
 
@@ -344,16 +330,13 @@ public class LobbyManager : NetworkBehaviour
                     //Find Name of Scene 
                     string gameScene = mapNames[winningMapIndex];
 
-                    NetworkGameManager networkGame = FindFirstObjectByType<NetworkGameManager>();
+                    //Load Scene
+                    NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
 
-                    if(networkGame == null)
-                    {
-                        Debug.Log("networkGameManager is null in LobbyManager!");
-                    }
-                    Debug.Log(networkGame.state);
-                    networkGame.state.Value = NetworkGameManager.gameState.STARTGAME;
+                    if (gameManager == null) return;
 
-                    Debug.Log(networkGame.state);
+                    gameManager.state.Value = NetworkGameManager.gameState.STARTGAME;
+
                     NetworkManager.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
                 }
           break;

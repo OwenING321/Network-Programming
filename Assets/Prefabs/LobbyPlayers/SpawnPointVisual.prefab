@@ -576,9 +576,9 @@ RectTransform:
   - {fileID: 8354349200522332728}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 318.8, y: 108.26}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 318.8, y: 370.26}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &834642748924775337
@@ -768,8 +768,16 @@ PrefabInstance:
       propertyPath: m_Name
       value: ShotGunnerIcon
       objectReference: {fileID: 0}
+    - target: {fileID: 1749573171637036350, guid: ada4ea3376728db44843592700fa577c, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3310154085498953251, guid: ada4ea3376728db44843592700fa577c, type: 3}
       propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3351032547518079594, guid: ada4ea3376728db44843592700fa577c, type: 3}
+      propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3351032547518079594, guid: ada4ea3376728db44843592700fa577c, type: 3}

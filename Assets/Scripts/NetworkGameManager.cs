@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Netcode; 
 using UnityEngine; 
 using UnityEngine.InputSystem;
@@ -57,8 +58,6 @@ public class NetworkGameManager : NetworkBehaviour
     [SerializeField] private TMP_Text leaderboardText;
     private PlayerNetworkData[] currentPlayers;
     public PlayerNetworkData localPlayer;
-    private Dictionary<ulong, PlayerData> connectedPlayers = new Dictionary<ulong, PlayerData>();
-    private Dictionary<ulong, PlayerData> disconnectedPlayers = new Dictionary<ulong, PlayerData>();
     private NetworkVariable<float> timeRemaining = new NetworkVariable<float>(60f);
     private NetworkVariable<float> upgradeTimRemaining = new NetworkVariable<float>(0f);
     private float timer;
@@ -326,6 +325,7 @@ public class NetworkGameManager : NetworkBehaviour
         switch (state.Value)
         {
             case gameState.ROUNDOVER:
+
                 TimeText.text = "";
 
                 if (!IsServer) return;
@@ -411,7 +411,6 @@ public class NetworkGameManager : NetworkBehaviour
     {
         if (upgradesGenerated) return;
 
-
         RoundStatText.text = ""; 
 
         for (int i = 0; i < rankedPlayers.Count; i++)
@@ -460,8 +459,8 @@ public class NetworkGameManager : NetworkBehaviour
             {
                 List<UpgradeType> availableUpgrades = GetAvailableUpgradesTier2(player); //adds all available abilities to list
                 GenerateUpgradeChoices(player, availableUpgrades);                       //creates choices using the available abilities 
-                player.currentTier.Value = UpgradeTier.tier2;                           //trigger OnTierChange in playerNetworkData
-                
+                player.currentTier.Value = UpgradeTier.tier2;                            //trigger OnTierChange in playerNetworkData
+
             }
 
             else //if 3rd or worse
@@ -469,7 +468,7 @@ public class NetworkGameManager : NetworkBehaviour
                 List<UpgradeType> availableUpgrades = GetAvailableUpgradesTier3(player);//adds all available abilities to list
                 GenerateUpgradeChoices(player, availableUpgrades);                      //creates choices using the available abilities 
                 player.currentTier.Value = UpgradeTier.tier3;                           //trigger OnTierChange in playerNetworkData
-                
+
             }   
         }
         upgradesGenerated = true;
@@ -480,13 +479,9 @@ public class NetworkGameManager : NetworkBehaviour
     {
         List<UpgradeType> available = new List<UpgradeType>(tier2Upgrades); // New list that only has the tier 2 upgrades 
 
-        Debug.Log("Owned upgrades:");
-        Debug.Log("Player:" + player.ownedUpgrades);
-        Debug.Log("Player owns this many upgrades:" + player.ownedUpgrades.Count); 
         foreach (int ownedUpgrade in player.ownedUpgrades) // remove the upgrades that are in the ownedUpgrades list from the availability list so they cant be chosen again
         {
             UpgradeType upgrade = (UpgradeType)ownedUpgrade;
-            Debug.Log(upgrade);
             available.Remove(upgrade);
         }
         return available;
@@ -532,7 +527,6 @@ public class NetworkGameManager : NetworkBehaviour
 
     public void Button1Pressed()
     {
-
 
         localPlayer.SelectUpgradeRpc(upgradeType1);
 
@@ -606,6 +600,7 @@ public class NetworkGameManager : NetworkBehaviour
             }
 
             player.hasChosenUpgrade.Value = false; //set votes to false
+            player.Placement.Value = 0;
 
             Transform spawnPoint = spawnManager.GetRandomSpawnPoints();
             if (spawnPoint == null) continue;

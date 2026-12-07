@@ -44,8 +44,6 @@ public class PlayerWeapon : NetworkBehaviour
     private enum GunType { PISTOL, SHOTGUN, SNIPER, SMG };
     private GunType gunType;
 
-  
-
     private float nextFireTime;
     private void Awake()
     {
@@ -79,6 +77,7 @@ public class PlayerWeapon : NetworkBehaviour
             isSMGUnlocked.Value = false;
 
             canShoot.Value = true;
+
             SwitchGun(GunType.PISTOL);
 
         }
@@ -128,43 +127,32 @@ public class PlayerWeapon : NetworkBehaviour
 
         if (controls.Player.SwitchToPistol.WasPerformedThisFrame())
         {
-            Debug.Log("U working? P");
             SwitchGunRpc(GunType.PISTOL); 
         }
         if (controls.Player.SwitchToShotgun.WasPerformedThisFrame() && isShotgunUnlocked.Value)
         {
-            Debug.Log("U working? S");
+        
             SwitchGunRpc(GunType.SHOTGUN); 
         }
         if (controls.Player.SwitchToSniper.WasPerformedThisFrame() && isSniperUnlocked.Value)
         {
-            Debug.Log("U working? SN");
+      
             SwitchGunRpc(GunType.SNIPER); 
         }
         if(controls.Player.SwitchToSMG.WasPerformedThisFrame() && isSMGUnlocked.Value)
         {
-            Debug.Log("U working? " + isSMGUnlocked.Value);
             SwitchGunRpc(GunType.SMG);
         }
-        //if (controls.Player.Reload.WasPerformedThisFrame())
-        //{
-        //    Debug.Log("Reloading...sdaa");
-        //    StartCoroutine(ReloadGuns());
-        //}
+   
 
         if(controls.Player.Debug.WasPerformedThisFrame())
         {
-            Debug.Log("UNLOCKING");
+      
             isSMGUnlocked.Value = true;
             isSniperUnlocked.Value = true;
             isShotgunUnlocked.Value  = true;
         }
     }
-    //private IEnumerator ReloadGuns()
-    //{
-    //    Debug.Log("Reloading...");
-    //    yield return new WaitForSeconds(2f);
-    //}
 
     [Rpc(SendTo.Server)]
     private void SwitchGunRpc(GunType type)
@@ -260,7 +248,7 @@ public class PlayerWeapon : NetworkBehaviour
 
         for (int i = 0; i < bulletCount; i++)
         {
-           angleOffset = -spreadAngle / 2f + (spreadAngle / (bulletCount - 1) * i); // AI did this calculation
+           angleOffset = -spreadAngle / 2f + (spreadAngle / (bulletCount - 1) * i); 
            bulletOffsetAngle = fireRot * Quaternion.Euler(0, 0, angleOffset);
            ShootingLogic(firePos, ShotGunBulletPrefab);
         }
@@ -305,7 +293,7 @@ public class PlayerWeapon : NetworkBehaviour
     public void UpgradePistolRpc()
     {
         numOfBulletsInPistol++;
-        Debug.Log("bullets really do be increasing: " + numOfBulletsInPistol);
+        
         if (gunType == GunType.PISTOL)
         {
             bulletCount = numOfBulletsInPistol;
@@ -325,7 +313,6 @@ public class PlayerWeapon : NetworkBehaviour
     {
         isSMGUnlocked.Value = true;
         canShoot.Value = true;
-        Debug.Log("U working? " + isSMGUnlocked.Value);
     }
 
 

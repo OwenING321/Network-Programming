@@ -85,9 +85,7 @@ public class PlayerNetworkData : NetworkBehaviour
 
     private void Awake()
     {
-     ///  networkGameManager = FindAnyObjectByType<NetworkGameManager>();
-        GetLobbyManager();
-    
+        GetLobbyManager(); 
     }
 
 
@@ -126,11 +124,10 @@ public class PlayerNetworkData : NetworkBehaviour
         {
             toggleReadyRpc();
         }
-
-        if(IsOwner && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame)
-        {
-            ChangeStateRpc(PlayerState.SPECTATOR); //TEST FEATURE, NOT IN FULL GAME
-        }
+        //if(IsOwner && Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame)
+        //{
+        //    ChangeStateRpc(PlayerState.SPECTATOR); //TEST FEATURE, NOT IN FULL GAME
+        //}
 
         if (!IsServer)
             return;
@@ -171,6 +168,7 @@ public class PlayerNetworkData : NetworkBehaviour
         UpdatePlayerDisplay();
         UpdateAliveDisplay();
         ApplyFacingValue(facingAngle.Value);
+
         ApplySkin(CurrentSkinIndex.Value);
 
         AssignLocalPlayer();
@@ -198,6 +196,7 @@ public class PlayerNetworkData : NetworkBehaviour
         hasChosenUpgrade.OnValueChanged -= OnBoolValueChanged;
     }
 
+
     private void AssignLocalPlayer() //Players spawn at different times, so whenever a player spawns, this is called to make the server know which player belongs to which local client
     {
         if (IsOwner)
@@ -207,15 +206,17 @@ public class PlayerNetworkData : NetworkBehaviour
             if (gameManager != null)
                 gameManager.localPlayer = this; // manager knows which player belongs to local client
         }
-
     }
     private void OnSkinChanged(int previousIndex, int newIndex)
     {
+
         ApplySkin(newIndex);
+          
     }
 
     private void ApplySkin(int skinIndex)
     {
+     
         if (playerVisual == null || availableSkins == null)
             return;
 
@@ -228,10 +229,31 @@ public class PlayerNetworkData : NetworkBehaviour
             spriteRenderer = playerVisual.GetComponentInChildren<SpriteRenderer>();
 
         if (spriteRenderer != null)
+        {
             spriteRenderer.sprite = availableSkins[skinIndex];
-    }
 
-   
+            switch (OwnerClientId) //give each player a different skin colour 
+                {
+                case 0:
+                    spriteRenderer.color = Color.white;
+                    break;
+                case 1:
+                    spriteRenderer.color = Color.blue;
+                    break;
+                case 2:
+                    spriteRenderer.color = Color.green;
+                    break;
+                case 3:
+                    spriteRenderer.color = Color.yellow;
+                    break;
+                default:
+                    spriteRenderer.color = Color.white;
+                    break;
+                }
+        }
+           
+            
+    }
 
     [Rpc(SendTo.Server)]
     public void ChangeStateRpc( PlayerState state)
@@ -301,15 +323,14 @@ public class PlayerNetworkData : NetworkBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
 
-        Debug.Log($"Unity sceneLoaded: {scene.name}, mode={mode}");
-
         if (!IsOwner) return;
 
             SetCamera();  
 
-          if (scene.name == "Lobby") return; // The lobby name RPC already sets the lobby list name.
-
+          if (scene.name == "Lobby") return; // The lobby name RPC already sets the lobby list name
+         
         AssignLocalPlayer();
+        ApplySkin(CurrentSkinIndex.Value);
 
         if (IsServer)
         {
@@ -395,17 +416,19 @@ public class PlayerNetworkData : NetworkBehaviour
 
         if (newValue >= 2) //if not 1st get upgrade
         {
-            Debug.Log("Tweaking");
             gameManager.ToggleUpgradePanel(true, newValue, currentTier.Value);
             gameManager.ToggleWaitingPanel(false);
         }
-        else
+
+        else if(newValue == 1)
         {
             gameManager.ToggleUpgradePanel(false);
             gameManager.ToggleWaitingPanel(true);
         }
-
-
+        else
+        {
+            return;
+        }
 
     }
 
@@ -417,6 +440,10 @@ public class PlayerNetworkData : NetworkBehaviour
         {
             MoveToSpectatorBox();
            
+        }
+        if(newValue == PlayerState.INGAME)
+        {
+            GetSpectatorText();
         }
         if(IsOwner)
         {
@@ -447,7 +474,7 @@ public class PlayerNetworkData : NetworkBehaviour
         if (!newValue)
         {
             respawnTimer = (float)NetworkManager.ServerTime.Time + respawnDelay;
-            Debug.Log($"{PlayerName.Value} is now dead on this client");
+           
         }
     }
 
@@ -560,10 +587,10 @@ public class PlayerNetworkData : NetworkBehaviour
   
         NetworkGameManager gameManager = FindFirstObjectByType<NetworkGameManager>();
 
-        if (gameManager != null)
-        {
-          //  gameManager.CheckAllPlayersReady();
-        }
+        //if (gameManager != null)
+        //{
+        //   gameManager.CheckAllPlayersReady();
+        //}
 
         if (gameManager == null || gameManager.RoundStarted) return;
 
@@ -592,13 +619,11 @@ public class PlayerNetworkData : NetworkBehaviour
        
         if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
         {
-        
             if (client.PlayerObject != null)
             {
-
                 PlayerNetworkData player = client.PlayerObject?.GetComponent<PlayerNetworkData>();
 
-                if (player != null)
+                if (player != null) //Server finds the player who selected upgrade
                 {
                     UpgradeChanges upgradeChanges = FindAnyObjectByType<UpgradeChanges>();
                     upgradeChanges.SelectUpgrade(upgradeType, player);
@@ -610,11 +635,10 @@ public class PlayerNetworkData : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    public void PlayerJoinRpc(FixedString64Bytes sessionId, FixedString64Bytes requestedName, RpcParams rpcParams = default)
+    public void PlayerJoinRpc(FixedString64Bytes sessionId, FixedString64Bytes requestedName, RpcParams rpcParams = default) //Server registers players that join (new or returning)
     {
-        if (ReconnectManager.Instance == null) return;
-        Debug.Log("Attempting to register player session!");
-        ReconnectManager.Instance.RegisterPlayerSession(rpcParams.Receive.SenderClientId, sessionId, requestedName); //register player data
+        if (ConnectManager.Instance == null) return;
+        ConnectManager.Instance.RegisterPlayerSession(rpcParams.Receive.SenderClientId, sessionId, requestedName); 
      
     }
     public bool TakeDamage(int damage)
@@ -631,8 +655,7 @@ public class PlayerNetworkData : NetworkBehaviour
             isAlive.Value = false;
             respawnTime.Value = (float)NetworkManager.ServerTime.Time + respawnDelay;
             deathCount.Value++;
-            Debug.Log($"{PlayerName.Value} has died");
-
+           
             return true;
         }
         return false;
@@ -665,7 +688,7 @@ public class PlayerNetworkData : NetworkBehaviour
         lobbyManager.players[i] = player;
 
         Score.Value = player.score;
-        Debug.Log( "player score " + player.score);
+       
      
       
     }

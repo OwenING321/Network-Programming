@@ -13,16 +13,15 @@ public class MenuManager : NetworkBehaviour
 
     public void StartServer() //server POV
     {
-        NetworkManager.Singleton.StartServer();
-      
-        if (IsServer)
+       if( NetworkManager.Singleton.StartServer())
         {
+        
             sceneName = "Lobby";
             NetworkManager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
         }
- 
-     
+           
     }
+
     public void JoinLobby() //Player POV
     {
         //if game isnt currently running

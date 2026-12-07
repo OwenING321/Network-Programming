@@ -7,9 +7,9 @@ using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.SocialPlatforms.Impl;
 
-public class ReconnectManager : MonoBehaviour
+public class ConnectManager : MonoBehaviour
 {
-    public static ReconnectManager Instance;
+    public static ConnectManager Instance;
 
     // Players that have disconnected but may return
     private Dictionary<FixedString64Bytes, LobbyPlayerData> savedSessions = new Dictionary<FixedString64Bytes, LobbyPlayerData>();
@@ -27,11 +27,6 @@ public class ReconnectManager : MonoBehaviour
         }
     }
 
-
-
-    /// Called when a player disconnects.
-    /// Store their LobbyPlayerData using SessionID as the key.
-  
     public void SavePlayerData(LobbyPlayerData player) //when player disconnects, save their sessionID
     {
         Debug.Log(
@@ -41,21 +36,12 @@ public class ReconnectManager : MonoBehaviour
 
     }
 
-   
-    /// Called when a player reconnects.
-    /// Returns true if the session exists.
-
-    public bool TryGetSavedSessions( FixedString64Bytes sessionId, out LobbyPlayerData player)
+    public bool TryGetSavedSessions( FixedString64Bytes sessionId, out LobbyPlayerData player)  // Called when a player reconnects.
     {
         return savedSessions.TryGetValue(sessionId, out player);
     }
 
     // Checks if they are a returning or new player
-
-    // TODO:
-    // When a round ends and players return to the lobby,
-    // create/synchronise LobbyPlayerData records for
-    // players who joined during gameplay
 
     public void RegisterPlayerSession(ulong clientId, FixedString64Bytes sessionId, FixedString64Bytes requestedName)
     {
@@ -98,13 +84,13 @@ public class ReconnectManager : MonoBehaviour
    
         if (lobbyManager == null) //if not in lobby, join via networkGameManager
         {
-            StartCoroutine(PauseBefore(clientId, sessionId, requestedName));  
+            StartCoroutine(RegisterLatePlayer(clientId, sessionId, requestedName));  
         }
     }
 
-    private IEnumerator PauseBefore(ulong clientId, FixedString64Bytes sessionId, FixedString64Bytes requestedName)
+    private IEnumerator RegisterLatePlayer(ulong clientId, FixedString64Bytes sessionId, FixedString64Bytes requestedName)
     {
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(0.3f);
         NetworkGameManager networkManager = FindFirstObjectByType<NetworkGameManager>();
 
         if (networkManager != null)

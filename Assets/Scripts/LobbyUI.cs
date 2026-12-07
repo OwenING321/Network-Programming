@@ -37,13 +37,7 @@ public class LobbyUI : MonoBehaviour
         }
     }
 
-    private void OnDisable()
-    {
-        
-    }
-
-
-    public void UpdatePlayerLobbyUI()
+    public void UpdatePlayerLobbyUI() //This script is called when a player joins or disconnects
     {
         foreach (GameObject pillar in spawnedPillars) //Destroy Pillars
         {
@@ -52,8 +46,6 @@ public class LobbyUI : MonoBehaviour
 
         spawnedPillars.Clear();
 
-        //spawn a pillar for every player
-        
         if (lobbyManager == null)
             lobbyManager = FindFirstObjectByType<LobbyManager>();
        
@@ -65,34 +57,20 @@ public class LobbyUI : MonoBehaviour
 
             spawnedPillars.Add(pillar); //Add pillar to SpawnedPillar list
 
-            // Get components inside the pillars
-            TMP_Text playerText = pillar.GetComponentInChildren<TMP_Text>(true);
+            //Get UI player details
 
+            TMP_Text playerText = pillar.GetComponentInChildren<TMP_Text>(true);
             SpriteRenderer playerSprite = pillar.GetComponentInChildren<SpriteRenderer>(true);
 
 
-            // Update player name and ready status on the pillar
+            // Update player name, skin and ready status on the pillar
+
             string readyStatus = lobbyManager.players[i].isReady ? "READY" : "NOT READY";
 
             playerText.text = $"{lobbyManager.players[i].name} - {readyStatus}";
 
             playerSprite.sprite = lobbyManager.availableSkins[lobbyManager.players[i].currentSkinIndex];
 
-            ulong clientId = lobbyManager.players[i].clientId; //get playerID
-
-            if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client))
-            {
-                if (client.PlayerObject != null)
-                {
-                    SpriteRenderer playerVisual = client.PlayerObject.GetComponentInChildren<SpriteRenderer>(); //find sprite renderer
-
-                    if (playerVisual == null) return;
-
-                    playerVisual.sprite = lobbyManager.availableSkins[lobbyManager.players[i].currentSkinIndex]; //set tje sprite to the current selected one
-
-
-                }
-            }
         }
     }
 
